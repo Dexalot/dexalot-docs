@@ -79,6 +79,17 @@ struct TransferRequest {
   uint208 shares;
 }
 ```
+### SkewFeeConfig
+
+```solidity
+struct SkewFeeConfig {
+  uint16 baseTokenId;
+  uint16 quoteTokenId;
+  uint16 feeBps;
+  uint16 minBaseBps;
+  uint16 maxBaseBps;
+}
+```
 ### RequestLimit
 
 ```solidity
@@ -145,6 +156,12 @@ event TransferRequestUpdate(bytes32 requestId, uint256 batchId, address user, en
 
 ```solidity:no-line-numbers
 event BatchUpdate(uint256 batchId, enum IOmniVaultManager.BatchStatus status)
+```
+
+### DepositFee
+
+```solidity:no-line-numbers
+event DepositFee(bytes32 requestId, uint16 tokenId, uint256 feeUsd)
 ```
 
 ## Methods

@@ -66,9 +66,21 @@ DB-RCNS-02: remote chain info for source not set
 
 ## DexalotRouter
 
+DR-ASMTA-01: first order's maker asset is not the second order's taker asset
+
+DR-DTIT-01: first order's destTrader is not this contract
+
 DR-FSNW-01: function selector not whitelisted
 
 DR-IRMA-01: invalid RFQ Maker address
+
+DR-IRMB-01: invalid RFQ Maker address for the second order
+
+DR-NFES-01: native value sent with an ERC20 taker asset
+
+DR-PSA-01: first partial swap failed
+
+DR-PSB-01: second partial swap failed
 
 DR-SAZ-01: set address to zero
 
@@ -153,6 +165,26 @@ ID-TDNE-02: tokenId does not exist
 ID-ZADDR-01: cannot initialize signer with zero address(0)
 
 ID-ZADDR-02: cannot initialize portfolio with zero address(0)
+
+## IntentExecutor
+
+IE-FNTR-01: native transfer to the reactor failed
+
+IE-FNTS-01: native transfer in sweep failed
+
+IE-IOUT-01: RFQ paid less than the order's outputs
+
+IE-IVIN-01: RFQ taker asset is not the input token or the input fee is above the input
+
+IE-IVOT-01: output token is neither the RFQ maker asset nor the input token
+
+IE-IVTK-01: RFQ order taker or destTrader is not this contract
+
+IE-OREA-01: caller is not the reactor
+
+IE-OSOF-01: only single order fills are supported
+
+IE-ZADR-01: set address to zero
 
 ## InventoryManager
 
@@ -400,6 +432,8 @@ RF-BCAM-01: batch claim array mismatch
 
 RF-DTNF-01: destination token not found
 
+RF-IMKA-01: maker amount above the quoted makerAmount
+
 RF-IMS-01: invalid msg.sender
 
 RF-IMV-01: invalid msg.value
@@ -411,6 +445,8 @@ RF-IN-02: invalid nonce on xChain destination
 RF-INVT-01: target chain does not have enough inventory to remove the xChainSwap from the queue
 
 RF-IS-01: invalid order signature
+
+RF-ITKA-01: taker amount below the quoted price
 
 RF-NFUN-01: unknown function call
 

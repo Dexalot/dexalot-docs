@@ -79,6 +79,12 @@ function processXFerPayload(struct IPortfolio.XFER _xfer) external
 function simpleSwap(struct IDexalotRFQ.Order order, bytes signature) external payable
 ```
 
+#### intentSwap
+
+```solidity:no-line-numbers
+function intentSwap(struct IDexalotRFQ.Order order, bytes signature, uint256 makerAmount, uint256 takerAmount) external payable
+```
+
 #### receive
 
 ```solidity:no-line-numbers

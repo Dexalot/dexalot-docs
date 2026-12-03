@@ -7,7 +7,7 @@ headerDepth: 4
 **DexalotRouter**
 
 A router contract to facilitate aggregator swaps via RFQ order execution. It forwards calls to allowed MainnetRFQ contracts,
-transferring tokens from the original sender. Only the partialSwap and simpleSwap functions are supported.
+transferring tokens from the original sender. Only the partialSwap, simpleSwap and intentSwap functions are supported.
 
 ## Variables
 
@@ -21,12 +21,14 @@ transferring tokens from the original sender. Only the partialSwap and simpleSwa
 
 | Name | Type |
 | --- | --- |
+| INTENT_SWAP_SELECTOR | bytes4 |
 | MAKER_OFFSET | uint256 |
 | PARTIAL_SWAP_SELECTOR | bytes4 |
 | SIMPLE_SWAP_SELECTOR | bytes4 |
 | TAKER_ASSET_OFFSET | uint256 |
 | TAKER_AMOUNT_OFFSET | uint256 |
 | TAKER_PARTIAL_AMOUNT_OFFSET | uint256 |
+| TAKER_INTENT_AMOUNT_OFFSET | uint256 |
 | __gap | uint256[50] |
 | allowedRFQs | struct EnumerableSet.AddressSet |
 
@@ -184,7 +186,7 @@ function numberOfAllowedRFQs() external view returns (uint256)
 #### fallback
 
 Internal fallback function to forward calls to allowed MainnetRFQ contracts.
-Only the partialSwap and simpleSwap functions are supported.
+Only the partialSwap, simpleSwap and intentSwap functions are supported.
 The original sender's address is appended to the calldata for the target contract to extract.
 If the call involves token transfer, the tokens are transferred from the original sender to the target contract before forwarding the call.
 

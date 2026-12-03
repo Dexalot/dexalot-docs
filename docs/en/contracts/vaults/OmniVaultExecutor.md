@@ -73,7 +73,7 @@ fallback() external payable
 
 #### topupGas
 
-Tops up gas for the trading bot on a weekly basis
+Tops up gas for the trading bot on a daily basis
 
 **Dev notes:** \
 Only callable by addresses with the OMNITRADER_ROLE
@@ -200,7 +200,7 @@ function setPortfolio(address _portfolio) external
 
 #### setGasTopupAmount
 
-Sets the weekly gas topup amount for the trading bot
+Sets the daily gas topup amount for the trading bot
 
 ```solidity:no-line-numbers
 function setGasTopupAmount(uint256 _amount) external
@@ -210,7 +210,7 @@ function setGasTopupAmount(uint256 _amount) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _amount | uint256 | The amount of gas to top up weekly |
+| _amount | uint256 | The amount of gas to top up daily |
 
 #### VERSION
 

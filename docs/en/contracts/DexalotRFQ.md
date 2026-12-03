@@ -39,7 +39,6 @@ MainnetRFQ(Arb) &#x3D;&gt; PortfolioBridgeMain(Arb) &#x3D;&gt; LayerZero &#x3D;&
 | --- | --- |
 | PORTFOLIO_BRIDGE_ROLE | bytes32 |
 | REBALANCER_ADMIN_ROLE | bytes32 |
-| TRUSTED_FORWARDER_ROLE | bytes32 |
 | VERSION | bytes32 |
 | VOLATILITY_ADMIN_ROLE | bytes32 |
 | completedSwaps | mapping(uint256 &#x3D;&gt; uint256) |
@@ -215,6 +214,29 @@ function partialSwap(struct IDexalotRFQ.Order _order, bytes _signature, uint256 
 | _order | struct IDexalotRFQ.Order | Trade parameters for swap generated from /api/rfq/firm |
 | _signature | bytes | Signature of trade parameters generated from /api/rfq/firm |
 | _takerAmount | uint256 | Actual amount of takerAsset utilized in swap |
+
+#### intentSwap
+
+Swaps two assets for another smart contract or EOA at the quoted price or better for the maker: the
+taker pays _takerAmount and takes _makerAmount, at most the quoted makerAmount.
+
+**Dev notes:** \
+This function can only be called after generating a firm quote from the RFQ API. Used when the amount
+the taker owes onwards and the amount it can pay are only known at execution, i.e. intent fills. The taker
+can pay more than the quoted takerAmount, anything above the quoted price stays in this contract.
+
+```solidity:no-line-numbers
+function intentSwap(struct IDexalotRFQ.Order _order, bytes _signature, uint256 _makerAmount, uint256 _takerAmount) external payable
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _order | struct IDexalotRFQ.Order | Trade parameters for swap generated from /api/rfq/firm |
+| _signature | bytes | Signature of trade parameters generated from /api/rfq/firm |
+| _makerAmount | uint256 | Amount of makerAsset to pay out, at most the quoted makerAmount |
+| _takerAmount | uint256 | Amount of takerAsset the taker pays, at least the quoted price for _makerAmount |
 
 #### xChainSwap
 

@@ -56,6 +56,7 @@ struct TokenDetails {
   bytes32 symbolId;
   bytes32 sourceChainSymbol;
   bool isVirtual;
+  uint16 yieldStakeBps;
 }
 ```
 

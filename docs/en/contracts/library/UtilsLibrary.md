@@ -9,6 +9,19 @@ headerDepth: 4
 **Dev notes:** \
 This library provides a set of simple, pure functions to be used in other contracts.
 
+## Enum Types
+
+### NativeTransferError
+
+```solidity
+enum NativeTransferError {
+  DEFAULT,
+  NATIVE_REFUND_FAILED,
+  FEE_REFUND_FAILED,
+  FEE_REFUND_FAILED_2
+}
+```
+
 ## Methods
 
 ### Internal
@@ -301,6 +314,35 @@ function getIdForToken(bytes32 _symbol, uint32 _srcChainId) internal pure return
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | id | bytes32 | the resulting symbolId |
+
+#### maxRoundingDust
+
+Returns the maximum tolerated lending-protocol rounding dust for a token's decimals
+
+**Dev notes:** \
+18-dec: 1e11 wei | 8-dec: 2 satoshis | 6-dec: 10 raw units
+
+```solidity:no-line-numbers
+function maxRoundingDust(uint8 _decimals) internal pure returns (uint256)
+```
+
+#### getBalance
+
+```solidity:no-line-numbers
+function getBalance(address _token, address _account) internal view returns (uint256)
+```
+
+#### sendNative
+
+```solidity:no-line-numbers
+function sendNative(address _to, uint256 _amount) internal
+```
+
+#### sendNative
+
+```solidity:no-line-numbers
+function sendNative(address _to, uint256 _amount, enum UtilsLibrary.NativeTransferError _errorType) internal
+```
 
 #### getQuoteAmount
 

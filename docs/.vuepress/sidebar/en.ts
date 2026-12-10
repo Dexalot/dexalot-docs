@@ -135,6 +135,7 @@ export const enSidebarConfig = sidebar({
             "Exchange",
             "ExchangeMain",
             "ExchangeSub",
+            "DelayedTransfers",
             "Portfolio",
             "PortfolioMain",
             "PortfolioSub",
@@ -147,8 +148,37 @@ export const enSidebarConfig = sidebar({
             "DelayedTransfers",
             "PortfolioMinter",
             "GasStation",
-            "MainnetRFQ",
+            "DexalotRFQ",
+            "DexalotRouter",
             "BannedAccounts"
+          ],
+        },
+
+
+        {
+          text: "OmniVaults",
+          icon: "file-code",
+          prefix: "vaults/",
+          collapsible: true,
+          children: [
+            "OmniVaultCreator",
+            "OmniVaultExecutor",
+            "OmniVaultExecutorSub",
+            "OmniVaultManager",
+            "OmniVaultShare"
+          ],
+        },
+
+        {
+          text: "Yield Adapters",
+          icon: "file-code",
+          prefix: "yieldAdapters/",
+          collapsible: true,
+          children: [
+            "AaveAdapter",
+            "AaveV4Adapter",
+            "AvalancheYieldAdapter",
+            "BaseYieldAdapter"
           ],
         },
 
@@ -158,10 +188,15 @@ export const enSidebarConfig = sidebar({
           prefix: "library/",
           collapsible: true,
           children: [
+            "AaveV4Logic",
             "Bytes32LinkedListLibrary",
-            "InvariantMathLibrary",
+            "DexalotErrors",
+            "InventoryFeeCalculatorLibrary",
+            "PortfolioBridgeErrors",
+            "PortfolioErrors",
             "RBTLibrary",
-            "UtilsLibrary"
+            "UtilsLibrary",
+            "YieldErrors"
           ],
         },
 
@@ -184,6 +219,12 @@ export const enSidebarConfig = sidebar({
             "IGasStation",
             "IBannedAccounts",
             "INativeMinter",
+            "IAaveRewardsController",
+            "IAaveV3Pool",
+            "IAaveV4Hub",
+            "IAaveV4Spoke",
+            "IPoolAddressesProvider",
+            "IYieldAdapter"
           ],
         },
 
@@ -199,20 +240,7 @@ export const enSidebarConfig = sidebar({
           ],
         },
 
-        {
-          text: "Auxiliary Contracts",
-          icon: "file-code",
-          prefix: "token/",
-          collapsible: true,
-          children: [
-            "Airdrop",
-            "DexalotToken",
-            "IncentiveDistributor",
-            "MockToken",
-            "TokenVestingCloneable",
-            "TokenVestingCloneFactory"
-          ],
-        },
+
 
         {
           text: "Error Codes",

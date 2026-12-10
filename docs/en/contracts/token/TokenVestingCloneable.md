@@ -305,10 +305,10 @@ function release(contract IERC20MetadataUpgradeable token) external
 
 #### releaseToPortfolio
 
-User must give two approvals for the vesting and portfolio contracts before calling this function.
+Transfers vested TGE tokens to the beneficiary's Portfolio balance on Dexalot L1.
 
 **Dev notes:** \
-Transfers vested tokens to Portfolio.
+Requires this vesting contract to have `ON_BEHALF_ROLE` on `PortfolioMain`.
 
 ```solidity:no-line-numbers
 function releaseToPortfolio(contract IERC20MetadataUpgradeable token) external

@@ -4,30 +4,19 @@ headerDepth: 4
 
 # PortfolioBridgeSub
 
-**PortfolioBridgeSub: Bridge aggregator and message relayer for Dexalot L1(subnet) using multiple
-different bridges**
+**PortfolioBridgeSub**
 
-This contracts checks volume and threshold limits for withdrawals if they are enabled in the
-DelayedTransfers Contract that implements delayedTransfers as well as volume caps per epoch per token
+Bridge aggregator, multi-chain inventory tracker, and message relayer for the Dexalot L1 (subnet).
+         Enforces withdrawal volume/threshold limits via &#x60;DelayedTransfers&#x60; and calculates dynamic withdrawal
+         bridge fees via &#x60;InventoryManager&#x60;.
 
 **Dev notes:** \
-Unlike PortfolioBridgeMain, PortfolioBridgeSub has its own internal list of tokenDetailsMapById and
-tokenInfoMapBySymbolChainId because it has to keep track of the tokenDetails from each chain independently.
-As a result the PortfolioSub tokenDetails are quite different than the PortfolioBridgeSub tokenDetails.
-PortfolioBridgeSub always maps the symbol that it receives into a Dexalot L1(subnet) symbol and also attaches
-the source chainId to the source Symbol to construct a symbolId to facilitate inventory management on receipt.
-PortfolioSub expects the Dexalot L1(subnet) symbol. i.e USDt is mapped to (USDT43113, USDT) as symbolId and
-Dexalot L1(subnet) symbol respectively. Similarly USDTx from another chain can also be mapped to USDC. This way
-liquidity can be combined and traded together in a multichain implementation.
-Similarly it keeps track of the token positions from each chain independently and it will have a different bridge
-fee depending on the available inventory at the target chain (where the token will be withdrawn).
-When sending back to the host chain, it maps the Dexalot L1(subnet) symbol back to the expected symbol by the host chain,
-i.e ETH to ETH if sent back to Ethereum, ETH to WETH.e if sent to Avalanche. \
-Symbol mapping happens in sendXChainMessageInternal on the way out. sendXChainMessageInternal uses getDestChainSymbol.
-On the receival, the symbol mapping will happen in processPayload. getSymbolMappings is used where
-xfer.symbol is overridden with symbolId (sourceSymbol + sourceChainId) and also the Dexalot L1(subnet) symbol is returned. \
-The XChainXFerMessage always contains the host chain&#x27;s ERC20 Symbol in xfer.symbol &amp; source Chain id in
-remoteChainId on the way in and out.
+Unlike &#x60;PortfolioBridgeMain&#x60;, &#x60;PortfolioBridgeSub&#x60; maintains per-chain token metadata in
+         &#x60;tokenDetailsMapById&#x60; and &#x60;tokenInfoMapBySymbolChainId&#x60;. Inbound host-chain symbols are mapped to a
+         standardized Dexalot L1 symbol plus a chain-tagged &#x60;symbolId&#x60; (e.g. &#x60;USDt&#x60; from Avalanche C-Chain -&gt;
+         &#x60;symbol &#x3D; USDT&#x60;, &#x60;symbolId &#x3D; USDT43114&#x60;) so liquidity from multiple chains can trade on a unified book
+         while tracking per-chain inventory independently. Outbound withdrawals reverse this mapping back to
+         the destination chain&#x27;s expected token symbol.
 
 ## Variables
 
@@ -56,20 +45,24 @@ remoteChainId on the way in and out.
 
 #### VERSION
 
+Returns the contract version.
+
 ```solidity:no-line-numbers
 function VERSION() public pure returns (bytes32)
 ```
 
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| [0] | bytes32 | bytes32 Semantic version encoded as bytes32 ("5.0.0"). |
+
 #### getBridgeFee
 
-Returns the minimum bridgeFee calculated offChain for the targetChainId, in addition to the
-inventoryManager calculated withdrawal fee
+Calculates the total withdrawal bridge fee (base gas fee + inventory fee + option surcharges, capped at `maxBridgeFee`).
 
 **Dev notes:** \
-This is in terms of token transferred. LZ charges us using based on the payload size and gas px at
-destination. Our offchain app monitors the gas at the destination and sets the gas using LZ based estimation
-and the Token/ALOT parity at that point. The inventoryManager calculates the withdrawal fee based on the
-quantity of the token to be withdrawn, current inventory in the receiving chain and other chains.
+Denominated in the withdrawn token's L1 decimals. Returns 0 for bridges other than LZ and ICM.
 
 ```solidity:no-line-numbers
 function getBridgeFee(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstChainListOrgChainId, bytes32 _symbol, uint256 _quantity, address _sender, bytes1 _options) public view returns (uint256 bridgeFee)
@@ -79,50 +72,29 @@ function getBridgeFee(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstC
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to use |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _symbol | bytes32 | Dexalot L1(subnet) symbol of the token |
-| _quantity | uint256 | quantity of the token to withdraw |
-| _sender | address | Address of the sender |
-| _options | bytes1 | Custom options for the withdrawal transaction |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to quote. |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _symbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
+| _quantity | uint256 | Withdrawal quantity in L1 decimals. |
+| _sender | address | Address initiating the withdrawal. |
+| _options | bytes1 | Bitmask of custom withdrawal options (`IPortfolio.Options`). |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| bridgeFee | uint256 | bridge fee for the destination |
+| bridgeFee | uint256 | Total withdrawal bridge fee in `_symbol`. |
 
 ### External
 
 #### addToken
 
-Adds the given token to the PortfolioBridgeSub. PortfolioBridgeSub the list will be bigger as they could
-be from different mainnet chains
+Registers a host-chain token mapping in `PortfolioBridgeSub`.
 
 **Dev notes:** \
-`addToken` is only callable by admin or from Portfolio when a new Dexalot L1(subnet) symbol is added for the
-first time. The same Dexalot L1(subnet) symbol but a different symbolId is required when adding a token to
-PortfolioBridgeSub. \
-Sample Token List in PortfolioBridgeSub: (BTC & ALOT Listed twice with 2 different chain ids) \
-Native symbol is also added as a token with 0 address \
-Symbol, SymbolId, Decimals, address, auction mode (432204: Dexalot L1 ChainId, 43114: Avalanche C-ChainId) \
-ALOT ALOT432204 18 0x0000000000000000000000000000000000000000 0 (Native ALOT) \
-ALOT ALOT43114 18 0x5FbDB2315678afecb367f032d93F642f64180aa3 0 (Avalanche ALOT) \
-AVAX AVAX43114 18 0x0000000000000000000000000000000000000000 0 (Avalanche Native AVAX) \
-BTC.b BTC.b43114 8 0x59b670e9fA9D0A427751Af201D676719a970857b 0 (Avalanche BTC.b) \
-BTC BTC1 18  0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6 0 (Ethereum BTC) \
-DEG DEG43114 18 0x99bbA657f2BbC93c02D617f8bA121cB8Fc104Acf 2 \
-LOST LOST43114 18 0x162A433068F51e18b7d13932F27e66a3f99E6890 0 \
-SLIME SLIME43114 18 0x2B0d36FACD61B71CC05ab8F3D2355ec3631C0dd5 0 \
-USDC USDC43114 6 0xD5ac451B0c50B9476107823Af206eD814a2e2580 0 \
-USDt USDt43114 6 0x38a024C0b412B9d1db8BC398140D00F5Af3093D4 0 \
-WETH.e WETH.e43114 18 0x02b0B4EFd909240FCB2Eb5FAe060dC60D112E3a4 0 \
-Note:
-ALOT from the Avalanche Mainnet (Line 2 in the list) will be added with a direct function call
-to PortfolioBridgeSub.addToken as a part of the deployment script. All other tokens have be
-added via PortfolioSub.addToken which also calls the same PortfolioBridgeSub function. \
-Similarly, ALOT from the Avalanche Mainnet can only be removed by PortfolioBridgeSub.removeToken
-if it was added by mistake. All other tokens should be removed with PortfolioSub.removeToken.
+Callable by BRIDGE_USER_ROLE (PortfolioSub), DEFAULT_ADMIN_ROLE, or `address(this)` (via `_addNativeToken`).
+         `_subnetSymbol` must already exist in `PortfolioSub`. Multiple source chains can map to the same
+         `_subnetSymbol` using distinct `(srcChainSymbol, srcChainId)` pairs.
 
 ```solidity:no-line-numbers
 function addToken(bytes32 _srcChainSymbol, address _tokenAddress, uint32 _srcChainId, uint8 _decimals, uint8 _l1Decimals, enum ITradePairs.AuctionMode, bytes32 _subnetSymbol, uint256 _bridgeFee) external
@@ -132,21 +104,22 @@ function addToken(bytes32 _srcChainSymbol, address _tokenAddress, uint32 _srcCha
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _srcChainSymbol | bytes32 | Source Chain Symbol of the token |
-| _tokenAddress | address | Mainnet token address the symbol or zero address for AVAX |
-| _srcChainId | uint32 | Source Chain id |
-| _decimals | uint8 | Decimals of the token |
-| _l1Decimals | uint8 | Decimals of the token in the Dexalot L1 param   ITradePairs.AuctionMode  irrelevant for PBridge |
+| _srcChainSymbol | bytes32 | Token symbol on the source/host chain. |
+| _tokenAddress | address | Token contract address on the host chain, or address(0) for native gas tokens. |
+| _srcChainId | uint32 | Host chain's Chainlist.org chain ID. |
+| _decimals | uint8 | Token decimals on the host chain. |
+| _l1Decimals | uint8 | Token decimals on the Dexalot L1 (subnet). |
 |  | enum ITradePairs.AuctionMode |  |
-| _subnetSymbol | bytes32 | Dexalot L1(subnet) Symbol of the token (Shared Symbol of the same token from different chains) |
-| _bridgeFee | uint256 | Bridge Fee |
+| _subnetSymbol | bytes32 | Standardized Dexalot L1 (subnet) symbol shared across chains. |
+| _bridgeFee | uint256 | Initial base bridge fee denominated in the token's L1 decimals. |
 
 #### removeToken
 
-Remove the token from the tokenDetailsMapById and tokenInfoMapBySymbolChainId
+Removes a host-chain token mapping from `tokenDetailsMapById` and `tokenInfoMapBySymbolChainId`.
 
 **Dev notes:** \
-Make sure that there are no in-flight messages
+Callable by BRIDGE_USER_ROLE or DEFAULT_ADMIN_ROLE while paused. Reverts if `InventoryManager`
+         still holds non-zero inventory for `symbolId`. The Dexalot L1 native gas token cannot be removed.
 
 ```solidity:no-line-numbers
 function removeToken(bytes32 _srcChainSymbol, uint32 _srcChainId, bytes32 _subnetSymbol) external returns (bool deleted)
@@ -156,16 +129,22 @@ function removeToken(bytes32 _srcChainSymbol, uint32 _srcChainId, bytes32 _subne
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _srcChainSymbol | bytes32 | Source Chain Symbol of the token |
-| _srcChainId | uint32 | Source Chain id |
-| _subnetSymbol | bytes32 | symbol of the token |
+| _srcChainSymbol | bytes32 | Token symbol on the source/host chain. |
+| _srcChainId | uint32 | Host chain's Chainlist.org chain ID. |
+| _subnetSymbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| deleted | bool | True if the token entry existed and was removed, false otherwise. |
 
 #### setL1Decimals
 
-Sets the dexalot L1 decimals for the given token
+Updates the Dexalot L1 (subnet) decimals for a registered `symbolId`.
 
 **Dev notes:** \
-Only callable by admin, removable in future releases
+Only callable by DEFAULT_ADMIN_ROLE.
 
 ```solidity:no-line-numbers
 function setL1Decimals(bytes32 _symbolId, uint8 _l1Decimals) external
@@ -175,12 +154,16 @@ function setL1Decimals(bytes32 _symbolId, uint8 _l1Decimals) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _symbolId | bytes32 | Symbol id of the token |
-| _l1Decimals | uint8 | Decimals of the token in the Dexalot L1 |
+| _symbolId | bytes32 | Chain-tagged symbol identifier (`symbol + srcChainId`). |
+| _l1Decimals | uint8 | New Dexalot L1 decimals value. |
 
 #### getAllBridgeFees
 
-Returns the valid bridge fees for all the host chain tokens of a given Dexalot L1(subnet) token
+Returns the withdrawal bridge fees across all supported host chains for a Dexalot L1 token.
+
+**Dev notes:** \
+Entries for chains that do not support `_symbol` or `_bridge`, or whose `calculateWithdrawalFee`
+         reverts (e.g. insufficient inventory), are left as 0 in the returned arrays.
 
 ```solidity:no-line-numbers
 function getAllBridgeFees(enum IPortfolioBridge.BridgeProvider _bridge, bytes32 _symbol, uint256 _quantity, address _sender, bytes1 _options) external view returns (uint256[] bridgeFees, uint32[] chainIds)
@@ -190,25 +173,25 @@ function getAllBridgeFees(enum IPortfolioBridge.BridgeProvider _bridge, bytes32 
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to use |
-| _symbol | bytes32 | Dexalot L1(subnet) symbol of the token |
-| _quantity | uint256 | quantity of the token to withdraw |
-| _sender | address | Address of the sender |
-| _options | bytes1 | Custom options for the withdrawal transaction |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to quote. |
+| _symbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
+| _quantity | uint256 | Withdrawal amount in L1 decimals. |
+| _sender | address | Address initiating the withdrawal. |
+| _options | bytes1 | Bitmask of custom withdrawal options (`IPortfolio.Options`). |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| bridgeFees | uint256[] | Array of bridge fees for each corresponding chainId |
-| chainIds | uint32[] | Array of chainIds for each corresponding bridgeFee |
+| bridgeFees | uint256[] | Array of total bridge fees (denominated in `_symbol`) per chain index. |
+| chainIds | uint32[] | Array of corresponding Chainlist.org chain IDs per chain index. |
 
 #### setBridgeFees
 
-Sets the bridge fee for each token calculated offChain for the targetChainId
+Sets the base bridge fees for a batch of Dexalot L1 symbols targeting `_dstChainListOrgChainId`.
 
 **Dev notes:** \
-Only admin can call this function
+Only callable by BRIDGE_ADMIN_ROLE. Reverts if array lengths differ.
 
 ```solidity:no-line-numbers
 function setBridgeFees(uint32 _dstChainListOrgChainId, bytes32[] _tokens, uint240[] _bridgeFees) external
@@ -218,18 +201,16 @@ function setBridgeFees(uint32 _dstChainListOrgChainId, bytes32[] _tokens, uint24
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _tokens | bytes32[] | Array of Dexalot L1(subnet) Symbol |
-| _bridgeFees | uint240[] | Array of  bridge fees |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _tokens | bytes32[] | Array of Dexalot L1 (subnet) token symbols. |
+| _bridgeFees | uint240[] | Array of base bridge fees denominated in each token's L1 decimals. |
 
 #### getTokenDetails
 
-Returns the token details.
+Returns the stored `IPortfolio.TokenDetails` metadata for a given `_symbolId`.
 
 **Dev notes:** \
-Will always return here as actionMode.OFF as auctionMode is controlled in PortfolioSub.
-Dexalot L1(subnet) does not have any ERC20s, hence the tokenAddress is token's mainnet address.
-See the TokenDetails struct in IPortfolio for the full type information of the return variable.
+`tokenAddress` reflects the token's address on its host chain (or address(0) for native tokens).
 
 ```solidity:no-line-numbers
 function getTokenDetails(bytes32 _symbolId) external view returns (struct IPortfolio.TokenDetails)
@@ -239,17 +220,17 @@ function getTokenDetails(bytes32 _symbolId) external view returns (struct IPortf
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _symbolId | bytes32 | SymbolId of the token. |
+| _symbolId | bytes32 | Chain-tagged symbol identifier (`symbol + srcChainId`). |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | struct IPortfolio.TokenDetails | TokenDetails decimals (Identical to mainnet), tokenAddress (Token address at the mainnet) |
+| [0] | struct IPortfolio.TokenDetails | TokenDetails  Token metadata struct stored in `tokenDetailsMapById`. |
 
 #### getTokenList
 
-List of the tokens in the PortfolioBridgeSub
+Returns all registered `symbolId` entries in `PortfolioBridgeSub`.
 
 ```solidity:no-line-numbers
 function getTokenList() external view returns (bytes32[])
@@ -259,14 +240,16 @@ function getTokenList() external view returns (bytes32[])
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bytes32[] | bytes32[]  Array of symbols of the tokens |
+| [0] | bytes32[] | bytes32[]  Array of registered `symbolId` values. |
 
 #### sendXChainMessage
 
-Sends XFER message to the destination chain
+Validates rate/volume limits and dispatches an outbound withdrawal XFER message from Dexalot L1.
 
 **Dev notes:** \
-This is a wrapper to check volume and threshold while withdrawing
+Only callable by BRIDGE_USER_ROLE when not paused. Rejects `CCTRADE` messages, updates rolling
+         volume via `delayedTransfers.updateVolume`, and queues the transfer in `DelayedTransfers` if
+         single-transaction thresholds are exceeded; otherwise dispatches immediately.
 
 ```solidity:no-line-numbers
 function sendXChainMessage(uint32 _dstChainListOrgChainId, enum IPortfolioBridge.BridgeProvider _bridge, struct IPortfolio.XFER _xfer, address _userFeePayer) external payable virtual
@@ -276,17 +259,17 @@ function sendXChainMessage(uint32 _dstChainListOrgChainId, enum IPortfolioBridge
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | destination ChainListOrg chain id |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge type to send over |
-| _xfer | struct IPortfolio.XFER | XFER message to send |
-| _userFeePayer | address |  |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to send through. |
+| _xfer | struct IPortfolio.XFER | XFER withdrawal struct to send. |
+| _userFeePayer | address | Address of the user initiating the withdrawal (used for inventory tracking). |
 
 #### setOptionGasCost
 
-Sets the gas cost multiplier for a given option
+Sets the bridge fee surcharge multiplier (in bps of `TENK`) for a withdrawal option flag.
 
 **Dev notes:** \
-Only admin can call this function
+Only callable by DEFAULT_ADMIN_ROLE.
 
 ```solidity:no-line-numbers
 function setOptionGasCost(enum IPortfolio.Options _option, uint256 _gasMultiplier) external
@@ -296,17 +279,16 @@ function setOptionGasCost(enum IPortfolio.Options _option, uint256 _gasMultiplie
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _option | enum IPortfolio.Options | Option to set the gas cost for |
-| _gasMultiplier | uint256 | Gas cost multiplier |
+| _option | enum IPortfolio.Options | Option enum value (`IPortfolio.Options`). |
+| _gasMultiplier | uint256 | Surcharge multiplier in basis points (`TENK` = 100%). |
 
 #### processPayload
 
-Processes message received from source chain via bridge in the Dexalot L1(subnet).
+Processes an inbound cross-chain deposit message delivered by an authorized bridge provider on Dexalot L1.
 
 **Dev notes:** \
-if bridge is disabled or PAUSED and there are messages in flight, we still need to
-                process them when received at the destination.
-                Resolves the subnetSymbol and updates the inventory
+Only callable by BRIDGE_PROVIDER_ROLE. Maps the host symbol to `(subnetSymbol, symbolId)`, increments
+         inventory for the source chain, and forwards the normalized `XFER` to `PortfolioSub`.
 
 ```solidity:no-line-numbers
 function processPayload(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _srcChainListOrgChainId, bytes _payload) external
@@ -316,16 +298,16 @@ function processPayload(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _sr
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge to receive message from |
-| _srcChainListOrgChainId | uint32 | Source chain ID |
-| _payload | bytes | Payload received |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider delivering the message. |
+| _srcChainListOrgChainId | uint32 | Source Chainlist.org chain ID. |
+| _payload | bytes | Raw byte-packed payload from the bridge. |
 
 #### setDelayedTransfer
 
-Set DelayedTransfers address
+Sets the `DelayedTransfers` contract address.
 
 **Dev notes:** \
-Only admin can set DelayedTransfers address.
+Only callable by DEFAULT_ADMIN_ROLE.
 
 ```solidity:no-line-numbers
 function setDelayedTransfer(address _delayedTransfers) external
@@ -335,14 +317,14 @@ function setDelayedTransfer(address _delayedTransfers) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _delayedTransfers | address | DelayedTransfers address |
+| _delayedTransfers | address | Address of the `IDelayedTransfers` contract. |
 
 #### executeDelayedTransfer
 
-Executes delayed transfer if the delay period has passed
+Executes a matured delayed withdrawal after its delay period has elapsed.
 
 **Dev notes:** \
-Only admin can call this function
+Only callable by BRIDGE_ADMIN_ROLE. Sends the queued transfer over `defaultBridgeProvider`.
 
 ```solidity:no-line-numbers
 function executeDelayedTransfer(bytes32 _id) external
@@ -352,14 +334,14 @@ function executeDelayedTransfer(bytes32 _id) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _id | bytes32 | Transfer ID |
+| _id | bytes32 | Unique transfer identifier in `DelayedTransfers`. |
 
 #### setInventoryManager
 
-Set InventoryManager address
+Sets the `InventoryManager` contract address.
 
 **Dev notes:** \
-Only admin can set InventoryManager address.
+Only callable by DEFAULT_ADMIN_ROLE.
 
 ```solidity:no-line-numbers
 function setInventoryManager(address _inventoryManager) external
@@ -369,14 +351,14 @@ function setInventoryManager(address _inventoryManager) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _inventoryManager | address | InventoryManager address |
+| _inventoryManager | address | Address of the `IInventoryManager` contract. |
 
 #### setBridgeFeeMultipler
 
-Set the bridge fee multiplier for a given bridge
+Sets the bridge fee discount multiplier (in bps of `TENK`) for a bridge provider.
 
 **Dev notes:** \
-Only admin can set the bridge fee multiplier
+Only callable by DEFAULT_ADMIN_ROLE. Reverts if `_multiplier > TENK`. A value of 0 defaults to `TENK` (100%).
 
 ```solidity:no-line-numbers
 function setBridgeFeeMultipler(enum IPortfolioBridge.BridgeProvider _bridge, uint256 _multiplier) external
@@ -386,15 +368,15 @@ function setBridgeFeeMultipler(enum IPortfolioBridge.BridgeProvider _bridge, uin
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to use |
-| _multiplier | uint256 | multiplier to set |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider enum value. |
+| _multiplier | uint256 | Fee multiplier in basis points (`0` or `TENK` = full base fee). |
 
 #### setMaxBridgeFeeCaps
 
-Set the max bridge fee cap for a given token
+Sets the maximum bridge fee cap multiplier (in multiples of base `bridgeFee`) per token and destination.
 
 **Dev notes:** \
-Only admin can set the max bridge fee cap
+Only callable by DEFAULT_ADMIN_ROLE. Reverts if array lengths differ.
 
 ```solidity:no-line-numbers
 function setMaxBridgeFeeCaps(uint32 _dstChainListOrgChainId, bytes32[] _tokens, uint16[] _maxBridgeFeeCaps) external
@@ -404,13 +386,16 @@ function setMaxBridgeFeeCaps(uint32 _dstChainListOrgChainId, bytes32[] _tokens, 
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _tokens | bytes32[] | array of Dexalot L1(subnet) symbols |
-| _maxBridgeFeeCaps | uint16[] | array of max bridge fee caps to set |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _tokens | bytes32[] | Array of Dexalot L1 (subnet) token symbols. |
+| _maxBridgeFeeCaps | uint16[] | Array of maximum cap multipliers applied to each token's base `bridgeFee`. |
 
 #### truncateQuantity
 
-Truncate the quantity to the token's mainnet decimals
+Truncates the net withdrawal amount (excluding `_bridgeFee`) to the destination host chain's decimals.
+
+**Dev notes:** \
+Returns 0 if `_bridgeFee > _quantity`.
 
 ```solidity:no-line-numbers
 function truncateQuantity(uint32 _dstChainListOrgChainId, bytes32 _subnetSymbol, uint256 _quantity, uint256 _bridgeFee) external view returns (uint256)
@@ -420,50 +405,55 @@ function truncateQuantity(uint32 _dstChainListOrgChainId, bytes32 _subnetSymbol,
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _subnetSymbol | bytes32 | Dexalot L1(subnet) symbol of the token |
-| _quantity | uint256 | quantity of the token to withdraw |
-| _bridgeFee | uint256 | bridge fee for the destination |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _subnetSymbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
+| _quantity | uint256 | Gross withdrawal quantity in L1 decimals. |
+| _bridgeFee | uint256 | Bridge fee to preserve untrimmed in L1 decimals. |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | uint256 | truncated quantity |
+| [0] | uint256 | uint256                  Truncated gross quantity (`truncatedNet + _bridgeFee`). |
 
 ### Internal
 
-#### addNativeToken
+#### _addNativeToken
 
-private function that handles the addition of native token
+Registers the Dexalot L1 native gas token in `PortfolioBridgeSub` during `setPortfolio`.
 
 **Dev notes:** \
-gets the native token details from portfolio
+Fetches native token metadata from `PortfolioSub` and invokes `this.addToken` with 0 bridge fee.
 
 ```solidity:no-line-numbers
-function addNativeToken() internal
+function _addNativeToken() internal
 ```
 
-#### sendXChainMessageInternal
+#### _sendXChainMessage
 
-Actual internal function that implements the message sending.
+Translates the Dexalot L1 symbol to the destination host symbol, sends the message via `super._sendXChainMessage`,
+         and updates per-chain inventory accounting.
 
 ```solidity:no-line-numbers
-function sendXChainMessageInternal(uint32 _dstChainListOrgChainId, enum IPortfolioBridge.BridgeProvider _bridge, struct IPortfolio.XFER _xfer, address _userFeePayer) internal virtual
+function _sendXChainMessage(uint32 _dstChainListOrgChainId, enum IPortfolioBridge.BridgeProvider _bridge, struct IPortfolio.XFER _xfer, address _userFeePayer) internal virtual
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | the destination chain identifier |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge to send message to |
-| _xfer | struct IPortfolio.XFER | XFER message to send |
-| _userFeePayer | address | Address of the user who pays the bridge fee, zero address for PortfolioBridge |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to send through. |
+| _xfer | struct IPortfolio.XFER | XFER message struct (with `symbol` initially set to the subnet symbol). |
+| _userFeePayer | address | User address associated with the transfer, or address(0) for delayed execution. |
 
 #### _calcBridgeFee
 
-Calculate the bridge fee for a given bridge
+Internal helper that computes the total withdrawal bridge fee for a given bridge, destination, and options.
+
+**Dev notes:** \
+Combines discounted base bridge fee, `InventoryManager` fee (computed if `_inventoryFee == 0`),
+         and per-bit option surcharges, clamped to `tokenInfo.bridgeFee * tokenInfo.maxBridgeFeeCap`.
 
 ```solidity:no-line-numbers
 function _calcBridgeFee(struct IPortfolioBridgeSub.XferShort _withdrawal, enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstChainListOrgChainId, uint256 _inventoryFee, bytes1 _options) internal view returns (uint256)
@@ -473,93 +463,83 @@ function _calcBridgeFee(struct IPortfolioBridgeSub.XferShort _withdrawal, enum I
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _withdrawal | struct IPortfolioBridgeSub.XferShort | withdrawal struct |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to use |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _inventoryFee | uint256 |  |
-| _options | bytes1 |  |
+| _withdrawal | struct IPortfolioBridgeSub.XferShort | `XferShort` withdrawal details struct. |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider to quote. |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _inventoryFee | uint256 | Precomputed inventory fee, or 0 to query `inventoryManager.calculateWithdrawalFee`. |
+| _options | bytes1 | Bitmask of custom withdrawal options (`IPortfolio.Options`). |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | uint256 | bridgeFee  bridge fee for the destination |
+| [0] | uint256 | uint256                  Total calculated withdrawal bridge fee. |
 
 ### Private
 
-#### getDestChainSymbol
+#### _getDestChainSymbol
 
-Returns the target symbol & symbolId given the destination chainId
+Resolves the host-chain destination symbol and `symbolId` for a Dexalot L1 symbol and target chain.
 
 **Dev notes:** \
-PortfolioBridgeSub uses its internal token list & the defaultTargetChain to resolve the mapping
-When sending from Mainnet to Dexalot L1(subnet) we send out the symbol of the sourceChain. BTC.b => BTC.b
-When sending messages back to mainnet we use this function to resolve the symbol.
-BTC could be resolved to BTC.b for avalanche and WBTC for Arbitrum
+Reverts with `TokenNotSupported` if `_subnetSymbol` is not mapped for `_dstChainListOrgChainId`.
 
 ```solidity:no-line-numbers
-function getDestChainSymbol(uint32 _dstChainListOrgChainId, bytes32 _subnetSymbol) private view returns (bytes32 dstSymbol, bytes32 dstSymbolId)
+function _getDestChainSymbol(uint32 _dstChainListOrgChainId, bytes32 _subnetSymbol) private view returns (bytes32 dstSymbol, bytes32 dstSymbolId)
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _dstChainListOrgChainId | uint32 | destination chain id |
-| _subnetSymbol | bytes32 | Dexalot L1(subnet) symbol of the token |
+| _dstChainListOrgChainId | uint32 | Destination Chainlist.org chain ID. |
+| _subnetSymbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| dstSymbol | bytes32 | symbol of the target chain |
-| dstSymbolId | bytes32 | symbolId of the target chain used for inventory management |
+| dstSymbol | bytes32 | Token symbol expected by the destination host chain. |
+| dstSymbolId | bytes32 | Chain-tagged `symbolId` used for inventory accounting. |
 
-#### getSymbolMappings
+#### _getSymbolMappings
 
-Returns the Dexalot L1(subnet) symbol & symbolId given the chainListOrgChainId & source chain symbol
+Resolves the Dexalot L1 (subnet) symbol and `symbolId` from a source chain ID and host symbol.
 
 **Dev notes:** \
-Mainnet receives the messages in the same format that it sent out, by its ERC20 symbol
-Dexalot L1(subnet) has its own standardized list of symbols i.e. BTC.b in the mainnet may be mapped to BTC
-in the Dexalot L1(subnet). \
-The Dexalot L1(subnet) knows which chain the message is coming from and will tag the chainId to the sourceSymbol
-to keep track of the inventory coming from different mainnets.
+Reverts with `TokenNotSupported` if the resulting `symbolId` is not registered.
 
 ```solidity:no-line-numbers
-function getSymbolMappings(uint32 _chainListOrgChainId, bytes32 _symbol) private view returns (bytes32 subnetSymbol, bytes32 symbolId)
+function _getSymbolMappings(uint32 _chainListOrgChainId, bytes32 _symbol) private view returns (bytes32 subnetSymbol, bytes32 symbolId)
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _chainListOrgChainId | uint32 | source/Destination chain id |
-| _symbol | bytes32 | source symbol |
+| _chainListOrgChainId | uint32 | Source Chainlist.org chain ID. |
+| _symbol | bytes32 | Token symbol from the source host chain. |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| subnetSymbol | bytes32 | subnetSymbol |
-| symbolId | bytes32 | symbolId of the source/destination Chain, symbol + chainId |
+| subnetSymbol | bytes32 | Standardized Dexalot L1 (subnet) symbol. |
+| symbolId | bytes32 | Chain-tagged `symbolId` (`_symbol + _chainListOrgChainId`). |
 
-#### updateInventoryBySource
+#### _updateInventoryBySource
 
-Update the inventory by each chain only in the Dexalot L1(subnet).
-
-**Dev notes:** \
-Inventory available per host chain. i.e. USDC may exist in both Avalanche and Arbitrum
+Increments or decrements multi-chain inventory in `InventoryManager` for deposits and withdrawals.
 
 ```solidity:no-line-numbers
-function updateInventoryBySource(bytes32 _subnetSymbol, struct IPortfolio.XFER _xfer, address _from) private
+function _updateInventoryBySource(bytes32 _subnetSymbol, struct IPortfolio.XFER _xfer, address _from) private
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _subnetSymbol | bytes32 | Dexalot L1(subnet) Symbol |
-| _xfer | struct IPortfolio.XFER | Transfer Message |
-| _from | address |  |
+| _subnetSymbol | bytes32 | Dexalot L1 (subnet) symbol of the token. |
+| _xfer | struct IPortfolio.XFER | XFER struct whose `symbol` field holds the chain-tagged `symbolId`. |
+| _from | address | Trader/sender address passed to `InventoryManager`. |
 

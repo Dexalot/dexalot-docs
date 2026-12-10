@@ -6,22 +6,19 @@ headerDepth: 4
 
 **Abstract contract to be inherited in PortfolioMain and PortfolioSub**
 
-Dexalot is omni chain and ERC20less. As of November, 2024 it is connected to Avalanche C-Chain
-(mainnet), Dexalot L1 (previously subnet), Arbitrum, Base and Gunzilla L1.
-Dexalot’s contracts don’t bridge any coins or tokens among any chains, but rather lock them in
-the PortfolioMain contract in the originating chain and then communicate the users’ holdings to its
-counter part smart sontracts in the Dexalot L1 for trading purposes without needing to deploy
-ERC20 contacts in Dexalot L1for the tokens in question.
-Dexalot is bridge agnostic and currently supports ICM and LayerZero.
-You can deposit with Avalanche&#x27;s ICM and withdraw with LayerZero.
-Because of this novel architecture, a Dexalot L1 wallet can only house ALOT token and nothing
-else. That&#x27;s why the subnet wallet is referred to as the “Gas Tank”. All assets will be
-handled inside the PortfolioSub smart contract in the subnet.
-PortfolioBridgeMain and PortfolioBridgeSub are bridge aggregators in charge of sending/receiving messages
-via generic messaging using active bridge transports.
+Dexalot is omnichain and ERC20less. As of November 2024, it is connected to Avalanche C-Chain
+(mainnet), Dexalot L1 (previously subnet), Arbitrum, Base, and Gunzilla L1.
+Dexalot&#x27;s contracts don&#x27;t bridge any coins or tokens among chains, but rather lock them in
+the PortfolioMain contract on the originating chain and communicate the users&#x27; holdings to its
+counterpart smart contracts on Dexalot L1 for trading without deploying ERC20 contracts on Dexalot L1.
+Dexalot is bridge-agnostic and supports ICM and LayerZero.
+Because of this architecture, a Dexalot L1 wallet only houses ALOT (&quot;Gas Tank&quot;), while all trading
+assets are handled inside PortfolioSub on the L1.
+PortfolioBridgeMain and PortfolioBridgeSub are bridge aggregators sending/receiving generic messages
+using active bridge transports.
 
 **Dev notes:** \
-This contract contains shared logic for PortfolioMain and PortfolioSub.
+Shared logic for PortfolioMain and PortfolioSub.
 It is perfectly sufficient for your trading application to interface with only the Dexalot L1
 and use Dexalot frontend to perform deposit/withdraw operations manually.
 If your trading application has a business need to deposit/withdraw more often, then your app
@@ -77,10 +74,10 @@ event RoleUpdated(string name, string actionName, bytes32 updatedRole, address u
 
 #### initialize
 
-initializer function for Upgradeable Portfolio
+Initializer function for upgradeable Portfolio
 
 **Dev notes:** \
-Grants admin role to msg.sender
+Grants `DEFAULT_ADMIN_ROLE` to `msg.sender`
 
 ```solidity:no-line-numbers
 function initialize(bytes32 _native, uint32 _chainId) public virtual
@@ -90,15 +87,15 @@ function initialize(bytes32 _native, uint32 _chainId) public virtual
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _native | bytes32 | Native token of the network. AVAX in mainnet, ALOT in subnet. |
-| _chainId | uint32 |  |
+| _native | bytes32 | Native token symbol of the network (AVAX on mainnet, ALOT on Dexalot L1) |
+| _chainId | uint32 | Chain ID of the network |
 
 #### revokeRole
 
-Revoke access control role wrapper
+Revokes an access control role from `_address`
 
 **Dev notes:** \
-Only callable by admin. Can't revoke itself's role, can't remove the only admin.
+Only callable by admin. Ensures at least one member remains in `DEFAULT_ADMIN_ROLE` and `PORTFOLIO_BRIDGE_ROLE`.
 
 ```solidity:no-line-numbers
 function revokeRole(bytes32 _role, address _address) public
@@ -109,26 +106,35 @@ function revokeRole(bytes32 _role, address _address) public
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | _role | bytes32 | Role to be revoked |
-| _address | address | Address to be revoked |
+| _address | address | Address to revoke the role from |
 
-#### removeToken
+#### getBridgeFee
 
-Removes the given token from the portfolio
+Returns the bridge fee for the given bridge provider, destination chain, token, and quantity
 
 **Dev notes:** \
-Only callable by admin and portfolio should be paused. Make sure there are no
-in-flight deposit/withdraw messages.
+Delegates to `portfolioBridge.getBridgeFee` (includes withdrawal fee on PortfolioSub)
 
 ```solidity:no-line-numbers
-function removeToken(bytes32 _symbol, uint32 _srcChainId) public virtual
+function getBridgeFee(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstChainListOrgChainId, bytes32 _symbol, uint256 _quantity, address _sender, bytes1 _options) public view returns (uint256 bridgeFee)
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider enum |
+| _dstChainListOrgChainId | uint32 | Destination chain ID |
 | _symbol | bytes32 | Symbol of the token |
-| _srcChainId | uint32 | Source Chain id. It is always the mainnet chainid for PortfolioMain |
+| _quantity | uint256 | Quantity of the token |
+| _sender | address | Sender address |
+| _options | bytes1 | Encoded transfer options |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| bridgeFee | uint256 | Calculated bridge fee |
 
 ### External
 
@@ -137,7 +143,7 @@ function removeToken(bytes32 _symbol, uint32 _srcChainId) public virtual
 Sets the portfolio bridge contract address
 
 **Dev notes:** \
-Only callable by admin
+Only callable by admin. Revokes `PORTFOLIO_BRIDGE_ROLE` from the previous bridge and grants it to the new one.
 
 ```solidity:no-line-numbers
 function setPortfolioBridge(address _portfolioBridge) external
@@ -151,7 +157,7 @@ function setPortfolioBridge(address _portfolioBridge) external
 
 #### getNative
 
-Returns the native token of the chain
+Returns the native token symbol of the chain
 
 ```solidity:no-line-numbers
 function getNative() external view returns (bytes32)
@@ -161,11 +167,11 @@ function getNative() external view returns (bytes32)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bytes32 | bytes32  Symbol of the native token |
+| [0] | bytes32 | bytes32 Symbol of the native token |
 
 #### getChainId
 
-Returns the native token of the chain
+Returns the chain ID of the deployed network
 
 ```solidity:no-line-numbers
 function getChainId() external view returns (uint32)
@@ -175,11 +181,11 @@ function getChainId() external view returns (uint32)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | uint32 | bytes32  Symbol of the native token |
+| [0] | uint32 | uint32 Chain ID |
 
 #### pause
 
-Pauses the portfolioBridge AND the contract
+Pauses both `portfolioBridge` and this contract
 
 **Dev notes:** \
 Only callable by admin
@@ -190,7 +196,7 @@ function pause() external
 
 #### unpause
 
-Unpauses portfolioBridge AND the contract
+Unpauses both `portfolioBridge` and this contract
 
 **Dev notes:** \
 Only callable by admin
@@ -201,7 +207,7 @@ function unpause() external
 
 #### pauseDeposit
 
-(Dis)allows the deposit functionality only
+Enables or disables deposit functionality
 
 **Dev notes:** \
 Only callable by admin
@@ -214,14 +220,14 @@ function pauseDeposit(bool _depositPause) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _depositPause | bool | True to allow, false to disallow |
+| _depositPause | bool | True to pause deposits, false to allow deposits |
 
 #### setBridgeParam
 
-Sets the bridge provider fee & gasSwapRatio per ALOT for the given token and usedForGasSwap flag
+Sets the bridge fee, `gasSwapRatio` per ALOT, and `usedForGasSwap` flag for `_symbol`
 
 **Dev notes:** \
-External function to be called by DEFAULT_ADMIN_ROLE or PORTFOLIO_BRIDGE_ROLE
+Callable by `DEFAULT_ADMIN_ROLE` or `PORTFOLIO_BRIDGE_ROLE`
 
 ```solidity:no-line-numbers
 function setBridgeParam(bytes32 _symbol, uint256 _fee, uint256 _gasSwapRatio, bool _usedForGasSwap) external
@@ -232,13 +238,31 @@ function setBridgeParam(bytes32 _symbol, uint256 _fee, uint256 _gasSwapRatio, bo
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | _symbol | bytes32 | Symbol of the token |
-| _fee | uint256 | Fee to be set |
-| _gasSwapRatio | uint256 | Amount of token to swap per ALOT. Always set it to equivalent of 1 ALOT. |
-| _usedForGasSwap | bool | bool to control the list of tokens that can be used for gas swap. Mostly majors |
+| _fee | uint256 | Bridge fee to set |
+| _gasSwapRatio | uint256 | Amount of token to swap per ALOT |
+| _usedForGasSwap | bool | Whether the token can be used for gas swaps |
+
+#### removeToken
+
+Removes a token from the portfolio
+
+**Dev notes:** \
+Only callable by admin while paused. Ensure no in-flight deposit/withdraw messages exist.
+
+```solidity:no-line-numbers
+function removeToken(bytes32 _symbol, uint32 _srcChainId) external virtual
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _symbol | bytes32 | Symbol of the token |
+| _srcChainId | uint32 | Source chain ID (always local mainnet chain ID for PortfolioMain) |
 
 #### getTokenList
 
-Frontend function to get all the tokens in the portfolio
+Returns all token symbols registered in the portfolio
 
 ```solidity:no-line-numbers
 function getTokenList() external view returns (bytes32[])
@@ -248,15 +272,14 @@ function getTokenList() external view returns (bytes32[])
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bytes32[] | bytes32[]  Array of symbols of the tokens |
+| [0] | bytes32[] | bytes32[] Array of token symbols |
 
 #### getTokenDetails
 
-Returns the token details.
+Returns the token details for `_symbol`
 
 **Dev notes:** \
-Subnet does not have any ERC20s, hence the tokenAddress is token's mainnet address.
-See the TokenDetails struct in IPortfolio for the full type information of the return variable.
+On Dexalot L1 (subnet), `tokenAddress` is always `address(0)` because ERC-20 contracts are not deployed on L1.
 
 ```solidity:no-line-numbers
 function getTokenDetails(bytes32 _symbol) external view returns (struct IPortfolio.TokenDetails)
@@ -266,17 +289,17 @@ function getTokenDetails(bytes32 _symbol) external view returns (struct IPortfol
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _symbol | bytes32 | Symbol of the token. Identical to mainnet |
+| _symbol | bytes32 | Symbol of the token |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | struct IPortfolio.TokenDetails | TokenDetails decimals : Identical both in the mainnet and the subnet tokenAddress : Token address at the mainnet , zeroaddress at the subnet symbolId : symbol + chainId native coin : it will always have zeroaddress both in the mainnet and the subnet |
+| [0] | struct IPortfolio.TokenDetails | TokenDetails Struct containing decimals, addresses, and chain metadata |
 
 #### getTokenDetailsById
 
-Returns the token details.
+Returns the token details for `_symbolId`
 
 ```solidity:no-line-numbers
 function getTokenDetailsById(bytes32 _symbolId) external view returns (struct IPortfolio.TokenDetails)
@@ -286,50 +309,20 @@ function getTokenDetailsById(bytes32 _symbolId) external view returns (struct IP
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _symbolId | bytes32 | symbolId of the token. |
+| _symbolId | bytes32 | Unique token identifier (`symbol` + `srcChainId`) |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | struct IPortfolio.TokenDetails | TokenDetails  see getTokenDetails |
-
-#### getBridgeFee
-
-Returns the bridge fee for the given bridge provider, token,
-destination chain and quantity
-
-**Dev notes:** \
-Calls the portfolioBridge contract to get the bridge fee which
-in addition includes withdrawal fee for PortfolioSub but only bridge fee for PortfolioMain
-
-```solidity:no-line-numbers
-function getBridgeFee(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstChainListOrgChainId, bytes32 _symbol, uint256 _quantity, address _sender, bytes1 _options) external view returns (uint256 bridgeFee)
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Enum value of the bridge provider |
-| _dstChainListOrgChainId | uint32 | Chain id of the destination chain |
-| _symbol | bytes32 | Symbol of the token |
-| _quantity | uint256 | Quantity of the token |
-| _sender | address |  |
-| _options | bytes1 |  |
-
-##### Return values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| bridgeFee | uint256 | Bridge fee |
+| [0] | struct IPortfolio.TokenDetails | TokenDetails Struct containing decimals, addresses, and chain metadata |
 
 #### setL1Decimals
 
-Sets the dexalot L1 decimals for the given token
+Sets the Dexalot L1 decimals for `_symbol`
 
 **Dev notes:** \
-Only callable by admin, removable in future releases
+Only callable by admin
 
 ```solidity:no-line-numbers
 function setL1Decimals(bytes32 _symbol, uint8 _l1Decimals) external
@@ -340,12 +333,11 @@ function setL1Decimals(bytes32 _symbol, uint8 _l1Decimals) external
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | _symbol | bytes32 | Symbol of the token |
-| _l1Decimals | uint8 | Decimals of the token in the Dexalot L1 |
+| _l1Decimals | uint8 | Decimals of the token on Dexalot L1 |
 
 #### fallback
 
-**Dev notes:** \
-we revert transaction if a non-existing function is called
+Rejects calls to non-existent function selectors
 
 ```solidity:no-line-numbers
 fallback() external payable
@@ -353,8 +345,7 @@ fallback() external payable
 
 #### receive
 
-Receive function for direct send of native tokens
- @dev we process it as a deposit with the default bridge
+Receives direct native token transfers and routes them to `_handleReceive`
 
 ```solidity:no-line-numbers
 receive() external payable
@@ -362,10 +353,10 @@ receive() external payable
 
 #### processXFerPayload
 
-Processes the XFER message coming from the bridge
+Processes an incoming XFER message from the bridge
 
 **Dev notes:** \
-Overridden in the child contracts, as the logic differs.
+Overridden in PortfolioMain and PortfolioSub
 
 ```solidity:no-line-numbers
 function processXFerPayload(struct IPortfolio.XFER _xfer) external virtual
@@ -375,12 +366,14 @@ function processXFerPayload(struct IPortfolio.XFER _xfer) external virtual
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _xfer | struct IPortfolio.XFER | Transfer message |
+| _xfer | struct IPortfolio.XFER | Cross-chain transfer payload |
 
 #### depositNative
 
+Deposits native tokens into the portfolio
+
 **Dev notes:** \
-Overridden in the child contracts, as the logic differs.
+Overridden in PortfolioMain and PortfolioSub
 
 ```solidity:no-line-numbers
 function depositNative(address payable _from, enum IPortfolioBridge.BridgeProvider _bridge) external payable virtual
@@ -391,19 +384,19 @@ function depositNative(address payable _from, enum IPortfolioBridge.BridgeProvid
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | _from | address payable | Address of the depositor |
-| _bridge | enum IPortfolioBridge.BridgeProvider | Enum for bridge type |
+| _bridge | enum IPortfolioBridge.BridgeProvider | Bridge provider enum |
 
 ### Internal
 
-#### setBridgeParamInternal
+#### _setBridgeParam
 
-Sets the bridge provider fee & gasSwapRatio per ALOT for the given token
+Internal helper setting bridge fee and gas swap parameters for `_symbol`
 
 **Dev notes:** \
-Called by Portfolio.initialize() addTokenInternal
+For ALOT, `gasSwapRatio` is locked to 1:1 (`1e18`) and `usedForGasSwap` is always `true`.
 
 ```solidity:no-line-numbers
-function setBridgeParamInternal(bytes32 _symbol, uint256 _fee, uint256 _gasSwapRatio, bool _usedForGasSwap) internal virtual
+function _setBridgeParam(bytes32 _symbol, uint256 _fee, uint256 _gasSwapRatio, bool _usedForGasSwap) internal virtual
 ```
 
 ##### Arguments
@@ -411,29 +404,70 @@ function setBridgeParamInternal(bytes32 _symbol, uint256 _fee, uint256 _gasSwapR
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | _symbol | bytes32 | Symbol of the token |
-| _fee | uint256 | Fee to be set |
-| _gasSwapRatio | uint256 | Amount of token to swap per ALOT. Always set it to equivalent of 1 ALOT. |
-| _usedForGasSwap | bool | bool to control the list of tokens that can be used for gas swap. Mostly majors |
+| _fee | uint256 | Bridge fee to set |
+| _gasSwapRatio | uint256 | Amount of token to swap per ALOT |
+| _usedForGasSwap | bool | Whether the token can be used for gas swaps |
 
-#### addTokenInternal
+#### _addToken
 
-Actual private function that implements the token addition
+Internal helper that registers a new token in the portfolio
 
 ```solidity:no-line-numbers
-function addTokenInternal(struct IPortfolio.TokenDetails _details, uint256, uint256) internal virtual
+function _addToken(struct IPortfolio.TokenDetails _details, uint256, uint256) internal virtual
 ```
 
 ##### Arguments
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _details | struct IPortfolio.TokenDetails | Token Details  _fee  Bridge Fee (child implementation)  _gasSwapRatio  Amount of token to swap per ALOT (child implementation) |
+| _details | struct IPortfolio.TokenDetails | Token metadata and configuration |
 |  | uint256 |  |
 |  | uint256 |  |
 
-#### handleReceive
+#### _removeToken
+
+Internal helper that deletes token state from base portfolio mappings
+
+**Dev notes:** \
+Overridden in `PortfolioMain` to validate zero balances/allowances before deletion,
+     and called by `PortfolioSub.removeToken` after multi-chain bridge inventory checks.
 
 ```solidity:no-line-numbers
-function handleReceive() internal virtual
+function _removeToken(bytes32 _symbol, uint32 _srcChainId) internal virtual
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _symbol | bytes32 | Symbol of the token |
+| _srcChainId | uint32 | Source chain ID associated with the token entry |
+
+#### _checkNonZero
+
+Reverts if `_addr` is `address(0)`
+
+**Dev notes:** \
+Shared helper to avoid repeating `DexalotErrors.ZeroAddress()` across child contracts
+
+```solidity:no-line-numbers
+function _checkNonZero(address _addr) internal pure
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _addr | address | Address to validate |
+
+#### _handleReceive
+
+Handles incoming native transfers received via `receive()`
+
+**Dev notes:** \
+Defaults to calling `depositNative` with the default bridge provider
+
+```solidity:no-line-numbers
+function _handleReceive() internal virtual
 ```
 

@@ -14,6 +14,11 @@ export const enSidebarConfig = sidebar({
           icon: "wallet",
           link: "omnivaults/"
         },
+                {
+          text: "Yield Vaults",
+          icon: "wallet",
+          link: "yieldvaults/"
+        },
         {
           text: "Liquid Staking",
           icon: "wallet",

@@ -15,9 +15,9 @@ Default bridge provider is ICM within the Avalanche ecosystem and LayerZero for 
          and cannot be disabled. PortfolioBridgeSub and PortfolioSub are Dexalot L1 contracts, whereas
          PortfolioBridgeMain can be deployed on any supported EVM chain.
          Flows:
-         - DEPOSITS: PortfolioMain &#x3D;&gt; PortfolioBridgeMain &#x3D;&gt; BridgeProvider &#x3D;&gt; PortfolioBridgeSub &#x3D;&gt; PortfolioSub
-         - WITHDRAWALS: PortfolioSub &#x3D;&gt; PortfolioBridgeSub &#x3D;&gt; BridgeProvider &#x3D;&gt; PortfolioBridgeMain &#x3D;&gt; PortfolioMain
-         - CROSS-CHAIN SWAPS (CCTRADE): MainnetRFQ(Src) &#x3D;&gt; PortfolioBridgeMain(Src) &#x3D;&gt; BridgeProvider &#x3D;&gt; PortfolioBridgeMain(Dst) &#x3D;&gt; MainnetRFQ(Dst)
+         - DEPOSITS: PortfolioMain => PortfolioBridgeMain => BridgeProvider => PortfolioBridgeSub => PortfolioSub
+         - WITHDRAWALS: PortfolioSub => PortfolioBridgeSub => BridgeProvider => PortfolioBridgeMain => PortfolioMain
+         - CROSS-CHAIN SWAPS (CCTRADE): MainnetRFQ(Src) => PortfolioBridgeMain(Src) => BridgeProvider => PortfolioBridgeMain(Dst) => MainnetRFQ(Dst)
          PortfolioBridgeMain always sends the ERC20 symbol native to its own network and expects the same back
          (e.g. USDt on Avalanche C-Chain, USDT on Arbitrum).
 

@@ -9,17 +9,17 @@ headerDepth: 4
 ERC-20 yield adapter integrating Dexalot PortfolioMain with Aave V3 markets (e.g., Arbitrum One, Base, BSC).
 
 **Dev notes:** \
-Design rationale — ERC-20 only (no &#x60;WrappedTokenGatewayV3&#x60;):
-     On chains with &#x60;nativeDepositsRestricted &#x3D;&#x3D; true&#x60; (Arbitrum One, Base), incoming native ETH deposits
-     are wrapped into &#x60;WETH&#x60; inside &#x60;PortfolioMain.depositNative&#x60;, held as ERC-20 &#x60;WETH&#x60;, and only unwrapped
-     upon withdrawal when &#x60;Options.UNWRAP&#x60; is requested. &#x60;AaveAdapter&#x60; interacts directly with
-     &#x60;IAaveV3Pool&#x60; for &#x60;WETH&#x60; and all other ERC-20 reserves (&#x60;USDT&#x60;, &#x60;USDC&#x60;, etc.), avoiding the complexity
-     and extra approval hops of Aave&#x27;s &#x60;WrappedTokenGatewayV3&#x60;.
+Design rationale — ERC-20 only (no `WrappedTokenGatewayV3`):
+On chains with `nativeDepositsRestricted == true` (Arbitrum One, Base), incoming native ETH deposits
+are wrapped into `WETH` inside `PortfolioMain.depositNative`, held as ERC-20 `WETH`, and only unwrapped
+upon withdrawal when `Options.UNWRAP` is requested. `AaveAdapter` interacts directly with
+`IAaveV3Pool` for `WETH` and all other ERC-20 reserves (`USDT`, `USDC`, etc.), avoiding the complexity
+and extra approval hops of Aave's `WrappedTokenGatewayV3`.
 
-     Canonical &#x60;PoolAddressesProvider&#x60; Reference Addresses:
-     - Arbitrum One (42161): 0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb
-     - Base (8453):          0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D
-     - BNB Chain (56):       0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D
+Canonical `PoolAddressesProvider` Reference Addresses:
+- Arbitrum One (42161): 0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb
+- Base (8453):          0xe20fCBdBfFC4Dd138cE8b2E6FBb6CB49777ad64D
+- BNB Chain (56):       0xff75B6da14FfbbfD355Daf7a2731456b3562Ba6D
 
 ## Variables
 

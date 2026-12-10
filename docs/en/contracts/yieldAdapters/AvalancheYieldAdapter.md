@@ -46,7 +46,7 @@ function getCash() external view returns (uint256)
 
 **IQiAvax**
 
-Minimal interface for BENQI&#x27;s native AVAX lending market (&#x60;qiAVAX&#x60;)
+Minimal interface for BENQI's native AVAX lending market (`qiAVAX`)
 
 ## Methods
 
@@ -62,7 +62,7 @@ function mint() external payable
 
 **IWAVAX**
 
-Minimal WETH9-compatible wrapped native AVAX interface for optional native &lt;-&gt; Aave V4 routing
+Minimal WETH9-compatible wrapped native AVAX interface for optional native <-> Aave V4 routing
 
 ## Methods
 
@@ -85,16 +85,16 @@ function withdraw(uint256 wad) external
 **AvalancheYieldAdapter**
 
 Per-token yield router integrating Dexalot PortfolioMain on Avalanche C-Chain (43114)
-        with both BENQI (&#x60;qiToken&#x60; / &#x60;qiAVAX&#x60;) and Aave V4 (&#x60;Spoke&#x60; / &#x60;Hub&#x60;) lending markets.
+   with both BENQI (`qiToken` / `qiAVAX`) and Aave V4 (`Spoke` / `Hub`) lending markets.
 
 **Dev notes:** \
 Shares all Aave V4 Spoke/Hub reserve validation, liquidity, supply, and withdrawal logic
-     with &#x60;AaveV4Adapter&#x60; via the internal &#x60;AaveV4Logic&#x60; library (zero extra runtime hop).
+with `AaveV4Adapter` via the internal `AaveV4Logic` library (zero extra runtime hop).
 
-     Avalanche C-Chain (43114) Reference Addresses:
-     - BENQI Comptroller (Unitroller): 0x486Af39519B4Dc9a7fCcd318217352830E8AD9b4
-     - QI Reward Token:                0x8729438EB15e2C8B576fCc6AeCdA6A148776C0F5
-     - WAVAX:                          0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7
+Avalanche C-Chain (43114) Reference Addresses:
+- BENQI Comptroller (Unitroller): 0x486Af39519B4Dc9a7fCcd318217352830E8AD9b4
+- QI Reward Token:                0x8729438EB15e2C8B576fCc6AeCdA6A148776C0F5
+- WAVAX:                          0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7
 
 ## Struct Types
 

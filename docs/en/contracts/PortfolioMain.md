@@ -6,26 +6,26 @@ headerDepth: 4
 
 **Mainnet Portfolio**
 
-Host-chain custody gateway for deposits into Dexalot L1 and withdrawals back to users&#x27; wallets.
+Host-chain custody gateway for deposits into Dexalot L1 and withdrawals back to users' wallets.
 
 **Dev notes:** \
-Locks user deposits on the host chain (wrapping native gas tokens into &#x60;wrappedNative&#x60; when
-     &#x60;nativeDepositsRestricted&#x60; is enabled), forwards cross-chain deposit messages through
-     &#x60;portfolioBridge&#x60;, and releases funds upon &#x60;Tx.WITHDRAW&#x60; messages from Dexalot L1.
-     Uses a Keeper-Driven Vault Buffer model when an external &#x60;IYieldAdapter&#x60; (e.g., BENQI, Aave V3, Aave V4)
+Locks user deposits on the host chain (wrapping native gas tokens into `wrappedNative` when
+     `nativeDepositsRestricted` is enabled), forwards cross-chain deposit messages through
+     `portfolioBridge`, and releases funds upon `Tx.WITHDRAW` messages from Dexalot L1.
+     Uses a Keeper-Driven Vault Buffer model when an external `IYieldAdapter` (e.g., BENQI, Aave V3, Aave V4)
      is configured:
-     - User deposits remain idle in &#x60;PortfolioMain&#x60; (zero lending-protocol gas or revert surface on deposit)
-       until &#x60;KEEPER_ROLE&#x60; / &#x60;DEFAULT_ADMIN_ROLE&#x60; rebalances toward &#x60;yieldStakeBps&#x60;.
+     - User deposits remain idle in `PortfolioMain` (zero lending-protocol gas or revert surface on deposit)
+       until `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` rebalances toward `yieldStakeBps`.
      - DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume idle user reserves
-       first (&#x60;_quantity &lt;&#x3D; idle&#x60; settles directly from &#x60;PortfolioMain&#x60; with zero external lending-pool
-       calls, zero &#x60;try/catch&#x60; gas cushions, and zero low-gas or flash-loan timing vectors) and invoke
-       &#x60;yieldAdapter.onWithdraw&#x60; strictly for any mandatory &#x60;shortfall &#x3D; _quantity - idle&#x60; while keeping
-       &#x60;bridgeFeeCollected&#x60; isolated and redeemable only by &#x60;DEFAULT_ADMIN_ROLE&#x60;. During external lending
-       market illiquidity (&#x60;poolLiquidity &lt; staked&#x60;), early withdrawals &#x60;&lt;&#x3D; idle&#x60; intentionally consume
+       first (`_quantity <= idle` settles directly from `PortfolioMain` with zero external lending-pool
+       calls, zero `try/catch` gas cushions, and zero low-gas or flash-loan timing vectors) and invoke
+       `yieldAdapter.onWithdraw` strictly for any mandatory `shortfall = _quantity - idle` while keeping
+       `bridgeFeeCollected` isolated and redeemable only by `DEFAULT_ADMIN_ROLE`. During external lending
+       market illiquidity (`poolLiquidity < staked`), early withdrawals `<= idle` intentionally consume
        the hot idle buffer while idle replenishment and emergency liquidity rescues are handled
-       asynchronously by &#x60;KEEPER_ROLE&#x60; (&#x60;rebalanceYield&#x60;) and &#x60;DEFAULT_ADMIN_ROLE&#x60; (&#x60;setYieldStakeBps(0)&#x60;,
-       &#x60;withdrawPrincipalToPortfolio&#x60;), bounded on L1 by &#x60;DelayedTransfers&#x60; and &#x60;AuctionMode&#x60;.
-     &#x60;ExchangeMain&#x60; requires &#x60;DEFAULT_ADMIN_ROLE&#x60; on &#x60;PortfolioMain&#x60; to manage token and parameter updates.
+       asynchronously by `KEEPER_ROLE` (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`setYieldStakeBps(0)`,
+       `withdrawPrincipalToPortfolio`), bounded on L1 by `DelayedTransfers` and `AuctionMode`.
+     `ExchangeMain` requires `DEFAULT_ADMIN_ROLE` on `PortfolioMain` to manage token and parameter updates.
 
 ## Variables
 

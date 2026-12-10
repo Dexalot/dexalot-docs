@@ -8,8 +8,8 @@ headerDepth: 4
 
 The OmniVaultExecutor acts as an executor for OmniVaults by allowing an EOA trading bot to interact with trusted
         contracts via whitelisted function calls. Used on Dexalot L1 to place orders on TradePairs, withdraw funds
-        via PortfolioSub &amp; claim rewards from IncentiveDistributor. Used on Mainnets to deposit funds via
-        PortfolioMain, rebalance liquidity on DexalotRFQ &amp; manage assets from OmniVaults. Supports sending native
+        via PortfolioSub & claim rewards from IncentiveDistributor. Used on Mainnets to deposit funds via
+        PortfolioMain, rebalance liquidity on DexalotRFQ & manage assets from OmniVaults. Supports sending native
         currency and approving ERC20 tokens to trusted contracts based on their access levels.
 
 ## Variables

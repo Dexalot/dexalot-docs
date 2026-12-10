@@ -15,7 +15,7 @@ automated bonding curves. \
 The smart contract logic focuses on two primary goals: \
 Asset Control: Restricting the movement (withdrawals/transfers) of the auction token to prevent external market distortion
 (e.g., rogue AMM pools). \
-Order Book Integrity: Limiting order &quot;posting&quot; (market making) exclusively to the Omni-Vault to ensure a controlled discovery process. \
+Order Book Integrity: Limiting order "posting" (market making) exclusively to the Omni-Vault to ensure a controlled discovery process. \
 *** The Launch Process: \
 Setup: Once Dexalot admins approve an Omni-Vault request, the token is added to the PortfolioMain, and initial liquidity is deposited
 into the L1 vault. \
@@ -26,7 +26,7 @@ they can only trade against the Omni-Trader’s existing bids and asks (hitting 
 
 Graduation: Once the token reaches a specific market cap milestone, the order book transitions to a standard open market where all
 users can post orders and transfer tokens freely. \
-*** Auction Stages &amp; Transitions: \
+*** Auction Stages & Transitions: \
 Stage 1:    OPEN         Controlled Discovery. Only the Omni-Vault can post orders. Users trade via Limit IOC (Immediate-or-Cancel)
                          orders against the vault. Withdrawals/transfers are disabled. \
 Stage 1A:   LIVETRADING  Early Trading (Optional). Anyone can post orders or market make, but the token remains locked within the
@@ -34,7 +34,7 @@ Stage 1A:   LIVETRADING  Early Trading (Optional). Anyone can post orders or mar
 Stage 2:    OFF          Full Graduation. The auction concludes. The token is available for regular trading and Simple Swaps.
                          All transfer and withdrawal restrictions are lifted. The pair will also be offered in Simple Swap \
 @dev
-*** Security &amp; Integration: \
+*** Security & Integration: \
 Privileged Access: The AUCTION_ADMIN manages transitions, while ExchangeSub holds administrative rights over portfolio and
 trading pairs to ensure smooth operation. \
 Trusted Deposits: To facilitate pre-sale participants, specific contracts (like Avalaunch or Dexalot TokenVesting) are

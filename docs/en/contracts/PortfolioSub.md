@@ -10,18 +10,18 @@ Receives deposit messages from mainnets and sends withdraw requests back to any 
         Also transfers tokens between traders as their orders get matched.
 
 **Dev notes:** \
-Allows only the native token (&quot;ALOT&quot;) to be withdrawn and deposited from/to the L1 wallet. Any other
-        token deposit has to be done via PortfolioMain&#x27;s deposit functions that send a message via the bridge.
-        When the bridge&#x27;s message receive event is emitted, PortfolioBridgeSub invokes &#x60;processXFerPayload&#x60;.
-        All tokens including ALOT (native) can be withdrawn to mainnet using &#x60;withdrawToken&#x60;, which sends
-        the funds back to the user&#x27;s wallet on mainnet.
-        TradePairs needs to have &#x60;EXECUTOR_ROLE&#x60; on PortfolioSub.
+Allows only the native token ("ALOT") to be withdrawn and deposited from/to the L1 wallet. Any other
+        token deposit has to be done via PortfolioMain's deposit functions that send a message via the bridge.
+        When the bridge's message receive event is emitted, PortfolioBridgeSub invokes `processXFerPayload`.
+        All tokens including ALOT (native) can be withdrawn to mainnet using `withdrawToken`, which sends
+        the funds back to the user's wallet on mainnet.
+        TradePairs needs to have `EXECUTOR_ROLE` on PortfolioSub.
         ******* Gas Abstraction *******
         If a trader deposits an XX token and has 0 ALOT in their Dexalot L1 wallet (Gas Tank), this contract
-        calls GasStation to deposit a small amount of ALOT to the user&#x27;s Gas Tank for gas, deducting a tiny
-        amount of the XX token transferred (&#x60;autoGas&#x60;). Setting &#x60;usedForGasSwap &#x3D; false&#x60; disables autoGas
+        calls GasStation to deposit a small amount of ALOT to the user's Gas Tank for gas, deducting a tiny
+        amount of the XX token transferred (`autoGas`). Setting `usedForGasSwap = false` disables autoGas
         for that token; ALOT can always be used. AutoGas also triggers during normal trading activity if
-        the user&#x27;s native balance falls below the threshold (see &#x60;_autoGas&#x60;).
+        the user's native balance falls below the threshold (see `_autoGas`).
 
 ## Struct Types
 

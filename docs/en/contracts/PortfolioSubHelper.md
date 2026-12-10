@@ -4,7 +4,7 @@ headerDepth: 4
 
 # PortfolioSubHelper
 
-**PortfolioSubHelper Contract to support PortfolioSub&#x27;s additional functions**
+**PortfolioSubHelper Contract to support PortfolioSub's additional functions**
 
 This contract is used to manage a list of rebate accounts. A rebate account
 can have a preferential rate.

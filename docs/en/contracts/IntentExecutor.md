@@ -7,9 +7,9 @@ headerDepth: 4
 **IntentExecutor**
 
 Fills intent orders from OmniVault DexalotRFQ inventory. Supports UniswapX: the filler bot calls
-        fillUniswapX, the reactor sends the swapper&#x27;s input here and calls back reactorCallback, which swaps the
-        input on a vault&#x27;s DexalotRFQ via DexalotRouter (which enforces the allowed RFQ list) using a quote signed
-        by that vault&#x27;s swap signer for this contract, then pays the output for the reactor to send to the swapper.
+        fillUniswapX, the reactor sends the swapper's input here and calls back reactorCallback, which swaps the
+        input on a vault's DexalotRFQ via DexalotRouter (which enforces the allowed RFQ list) using a quote signed
+        by that vault's swap signer for this contract, then pays the output for the reactor to send to the swapper.
         Pays the RFQ all of the input and takes only what each order owes, at the quoted price or better for the
         vault, so it holds no balance between transactions; anything left here can be swept by the admin.
 

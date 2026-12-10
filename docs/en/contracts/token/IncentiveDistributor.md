@@ -8,7 +8,7 @@ headerDepth: 4
 
 IncentiveDistributor distributes 200,000 $ALOT tokens monthly for up to 2 years and
 potential other tokens to traders based on their trading activity. Token rewards per
-trader are calculated off-chain and finalized at month&#x27;s end. To validate, we sign a
+trader are calculated off-chain and finalized at month's end. To validate, we sign a
 message containing the trader address, ids and amounts of reward tokens earned to date.
 This signature is input to the claim function to verify and allow traders to withdraw
 their earned Dexalot Incentive Program (DIP) rewards to the PortfolioSubnet contract.

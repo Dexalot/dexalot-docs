@@ -18,7 +18,7 @@ touches the orderbook. Whatever is left goes to the buyback vault.
 Prices are a standing input maintained separately from the close so closeEpoch stays permissionless.
 The USD value written at close doubles as an on chain cost basis for a later conversion.
 There is no generic withdraw. Value leaves only via the two configured destinations.
-Requires PortfolioSub&#x27;s AUCTION_TRANSFER_ROLE, otherwise a token entering auction reverts the close
+Requires PortfolioSub's AUCTION_TRANSFER_ROLE, otherwise a token entering auction reverts the close
 with P-AUCT-01.
 
 ## Variables

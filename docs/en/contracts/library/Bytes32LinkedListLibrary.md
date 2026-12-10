@@ -16,7 +16,7 @@ into the Modular-Network ethereum-libraries repo at
 It has been updated to add additional functionality and be more compatible with solidity 0.4.18
 coding patterns.
 It has been further updated by Dexalot team to handle a FIFO LinkedList of bytes32 values and be more
-compatible with solidity 0.8.x. Documentation has also been modified to align with project&#x27;s style guide.
+compatible with solidity 0.8.x. Documentation has also been modified to align with project's style guide.
 
 ## Struct Types
 

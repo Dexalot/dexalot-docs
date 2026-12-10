@@ -6,15 +6,15 @@ headerDepth: 4
 
 **IYieldAdapter**
 
-Minimal Vault-Buffer interface between &#x60;PortfolioMain&#x60; and external lending-protocol yield adapters.
+Minimal Vault-Buffer interface between `PortfolioMain` and external lending-protocol yield adapters.
 
 **Dev notes:** \
 Under the Keeper-Driven Vault Buffer architecture:
-     - User deposits stay idle in &#x60;PortfolioMain&#x60; and never call external lending protocols directly.
-     - Periodic staking and target-ratio unwinding are executed asynchronously by &#x60;KEEPER_ROLE&#x60; / &#x60;DEFAULT_ADMIN_ROLE&#x60;
-       via &#x60;rebalanceYield&#x60; on the concrete adapter.
-     - User withdrawals consume idle &#x60;PortfolioMain&#x60; reserves first and only invoke &#x60;onWithdraw&#x60; for the exact
-       mandatory &#x60;shortfall&#x60; when a withdrawal exceeds idle reserves.
+     - User deposits stay idle in `PortfolioMain` and never call external lending protocols directly.
+     - Periodic staking and target-ratio unwinding are executed asynchronously by `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE`
+       via `rebalanceYield` on the concrete adapter.
+     - User withdrawals consume idle `PortfolioMain` reserves first and only invoke `onWithdraw` for the exact
+       mandatory `shortfall` when a withdrawal exceeds idle reserves.
 
 ## Methods
 

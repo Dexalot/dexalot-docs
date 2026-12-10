@@ -10,8 +10,8 @@ Shared internal library for Aave V4 Spoke/Hub reserve validation, liquidity quer
         supply, and withdrawal with rounding-dust fallback.
 
 **Dev notes:** \
-All functions are &#x60;internal&#x60;, so Solidity inlines them directly into &#x60;AaveV4Adapter&#x60; and
-     &#x60;AvalancheYieldAdapter&#x60; with zero delegatecall/external-call overhead while maintaining a
+All functions are `internal`, so Solidity inlines them directly into `AaveV4Adapter` and
+     `AvalancheYieldAdapter` with zero delegatecall/external-call overhead while maintaining a
      single source of truth for Aave V4 protocol interactions.
 
 ## Variables

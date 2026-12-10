@@ -4,7 +4,7 @@ headerDepth: 4
 
 # RBTLibrary
 
-**BokkyPooBah&#x27;s Red-Black Tree Library**
+**BokkyPooBah's Red-Black Tree Library**
 
 A Solidity Red-Black Tree binary search library to store and access a sorted
 list of unsigned integer data. The Red-Black algorithm rebalances the binary

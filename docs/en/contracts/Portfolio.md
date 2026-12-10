@@ -8,11 +8,11 @@ headerDepth: 4
 
 Dexalot is omnichain and ERC20less. As of November 2024, it is connected to Avalanche C-Chain
 (mainnet), Dexalot L1 (previously subnet), Arbitrum, Base, and Gunzilla L1.
-Dexalot&#x27;s contracts don&#x27;t bridge any coins or tokens among chains, but rather lock them in
-the PortfolioMain contract on the originating chain and communicate the users&#x27; holdings to its
+Dexalot's contracts don't bridge any coins or tokens among chains, but rather lock them in
+the PortfolioMain contract on the originating chain and communicate the users' holdings to its
 counterpart smart contracts on Dexalot L1 for trading without deploying ERC20 contracts on Dexalot L1.
 Dexalot is bridge-agnostic and supports ICM and LayerZero.
-Because of this architecture, a Dexalot L1 wallet only houses ALOT (&quot;Gas Tank&quot;), while all trading
+Because of this architecture, a Dexalot L1 wallet only houses ALOT ("Gas Tank"), while all trading
 assets are handled inside PortfolioSub on the L1.
 PortfolioBridgeMain and PortfolioBridgeSub are bridge aggregators sending/receiving generic messages
 using active bridge transports.

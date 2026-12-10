@@ -20,16 +20,16 @@ The Api may also add slippage to all orders for a particular tradepair during ti
 This contract also supports a new cross chain swap flow(originally referred to as GUN Flow) where
 any user can buy GUN token from any network with a single click. This is particularly
 beneficial for Avalanche L1s that have certain token restrictions. For example Gunzilla prohibits ERC20s just
-like Dexalat L1 and they don&#x27;t allow their gas token in any network but in Gunzilla.
+like Dexalat L1 and they don't allow their gas token in any network but in Gunzilla.
 When Buying GUN from Avalanche(or Arb,...) with counter token USDC, USDC is kept in MainnetRFQ(Avax)
-and GUN is deposited to the buyer&#x27;s wallet via MainnetRFQ(Gun). The flow is : \
-MainnetRFQ(Avax) &#x3D;&gt; PortfolioBridgeMain(Avax) &#x3D;&gt; ICM &#x3D;&gt; PortfolioBridgeMain(Gun) &#x3D;&gt; MainnetRFQ(Gun) \
+and GUN is deposited to the buyer's wallet via MainnetRFQ(Gun). The flow is : \
+MainnetRFQ(Avax) => PortfolioBridgeMain(Avax) => ICM => PortfolioBridgeMain(Gun) => MainnetRFQ(Gun) \
 When Selling GUN from Gunzilla with counter token USDC. GUN is kept in MainnetRFQ(Gun) and USDC is deposited
-to the buyer&#x27;s wallet via MainnetRFQ(Avax) The flow is : \
-MainnetRFQ(Gun) &#x3D;&gt; PortfolioBridgeMain(Gun) &#x3D;&gt; ICM &#x3D;&gt; PortfolioBridgeMain(Avax) &#x3D;&gt; MainnetRFQ(Avax) \
-Similarly a Cross Chain Swaps Betwen Avalanche &amp; Arb would work as follows exchanging AVAX &amp; ETH
-MainnetRFQ(Avax) &#x3D;&gt; PortfolioBridgeMain(Avax) &#x3D;&gt; LayerZero &#x3D;&gt; PortfolioBridgeMain(Arb) &#x3D;&gt; MainnetRFQ(Arb) \
-MainnetRFQ(Arb) &#x3D;&gt; PortfolioBridgeMain(Arb) &#x3D;&gt; LayerZero &#x3D;&gt; PortfolioBridgeMain(Avax) &#x3D;&gt; MainnetRFQ(Avax) \
+to the buyer's wallet via MainnetRFQ(Avax) The flow is : \
+MainnetRFQ(Gun) => PortfolioBridgeMain(Gun) => ICM => PortfolioBridgeMain(Avax) => MainnetRFQ(Avax) \
+Similarly a Cross Chain Swaps Betwen Avalanche & Arb would work as follows exchanging AVAX & ETH
+MainnetRFQ(Avax) => PortfolioBridgeMain(Avax) => LayerZero => PortfolioBridgeMain(Arb) => MainnetRFQ(Arb) \
+MainnetRFQ(Arb) => PortfolioBridgeMain(Arb) => LayerZero => PortfolioBridgeMain(Avax) => MainnetRFQ(Avax) \
 
 ## Variables
 

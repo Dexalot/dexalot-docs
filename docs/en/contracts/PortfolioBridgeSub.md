@@ -7,16 +7,16 @@ headerDepth: 4
 **PortfolioBridgeSub**
 
 Bridge aggregator, multi-chain inventory tracker, and message relayer for the Dexalot L1 (subnet).
-         Enforces withdrawal volume/threshold limits via &#x60;DelayedTransfers&#x60; and calculates dynamic withdrawal
-         bridge fees via &#x60;InventoryManager&#x60;.
+         Enforces withdrawal volume/threshold limits via `DelayedTransfers` and calculates dynamic withdrawal
+         bridge fees via `InventoryManager`.
 
 **Dev notes:** \
-Unlike &#x60;PortfolioBridgeMain&#x60;, &#x60;PortfolioBridgeSub&#x60; maintains per-chain token metadata in
-         &#x60;tokenDetailsMapById&#x60; and &#x60;tokenInfoMapBySymbolChainId&#x60;. Inbound host-chain symbols are mapped to a
-         standardized Dexalot L1 symbol plus a chain-tagged &#x60;symbolId&#x60; (e.g. &#x60;USDt&#x60; from Avalanche C-Chain -&gt;
-         &#x60;symbol &#x3D; USDT&#x60;, &#x60;symbolId &#x3D; USDT43114&#x60;) so liquidity from multiple chains can trade on a unified book
+Unlike `PortfolioBridgeMain`, `PortfolioBridgeSub` maintains per-chain token metadata in
+         `tokenDetailsMapById` and `tokenInfoMapBySymbolChainId`. Inbound host-chain symbols are mapped to a
+         standardized Dexalot L1 symbol plus a chain-tagged `symbolId` (e.g. `USDt` from Avalanche C-Chain ->
+         `symbol = USDT`, `symbolId = USDT43114`) so liquidity from multiple chains can trade on a unified book
          while tracking per-chain inventory independently. Outbound withdrawals reverse this mapping back to
-         the destination chain&#x27;s expected token symbol.
+         the destination chain's expected token symbol.
 
 ## Variables
 

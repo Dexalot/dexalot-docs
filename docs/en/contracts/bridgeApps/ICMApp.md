@@ -6,7 +6,7 @@ headerDepth: 4
 
 **ICMApp**
 
-This contract sends and receives generic messages between different chains via Avalanche&#x27;s Inter-Chain Messaging (ICM)
+This contract sends and receives generic messages between different chains via Avalanche's Inter-Chain Messaging (ICM)
 
 **Dev notes:** \
 It is designed to be used in conjunction with the PortfolioBridge contract.

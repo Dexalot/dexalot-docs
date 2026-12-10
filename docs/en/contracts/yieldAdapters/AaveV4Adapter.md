@@ -9,14 +9,14 @@ headerDepth: 4
 ERC-20 yield adapter integrating Dexalot PortfolioMain with Aave V4 Spoke/Hub markets.
 
 **Dev notes:** \
-Design rationale — ERC-20 only &amp; Spoke/Reserve routing:
-     - Like &#x60;AaveAdapter&#x60; (V3), on chains with &#x60;nativeDepositsRestricted &#x3D;&#x3D; true&#x60; (e.g., Arbitrum One, Base),
-       incoming native ETH deposits are wrapped into &#x60;WETH&#x60; inside &#x60;PortfolioMain.depositNative&#x60; and
-       unwrapped only on withdrawal when &#x60;Options.UNWRAP&#x60; is requested. &#x60;AaveV4Adapter&#x60; operates exclusively
-       on ERC-20 reserves (&#x60;WETH&#x60;, &#x60;USDC&#x60;, &#x60;USDT&#x60;, etc.).
-     - In Aave V4, positions are non-tokenized (tracked inside the &#x60;Spoke&#x60; by &#x60;(reserveId, user)&#x60; rather than
-       rebasing ERC-20 &#x60;aToken&#x60; contracts), and liquidity sits centrally in each reserve&#x27;s &#x60;Hub&#x60;.
-     - Core Aave V4 Spoke/Hub interactions are shared via &#x60;AaveV4Logic&#x60; with &#x60;AvalancheYieldAdapter&#x60;.
+Design rationale — ERC-20 only & Spoke/Reserve routing:
+- Like `AaveAdapter` (V3), on chains with `nativeDepositsRestricted == true` (e.g., Arbitrum One, Base),
+  incoming native ETH deposits are wrapped into `WETH` inside `PortfolioMain.depositNative` and
+  unwrapped only on withdrawal when `Options.UNWRAP` is requested. `AaveV4Adapter` operates exclusively
+  on ERC-20 reserves (`WETH`, `USDC`, `USDT`, etc.).
+- In Aave V4, positions are non-tokenized (tracked inside the `Spoke` by `(reserveId, user)` rather than
+  rebasing ERC-20 `aToken` contracts), and liquidity sits centrally in each reserve's `Hub`.
+- Core Aave V4 Spoke/Hub interactions are shared via `AaveV4Logic` with `AvalancheYieldAdapter`.
 
 ## Struct Types
 

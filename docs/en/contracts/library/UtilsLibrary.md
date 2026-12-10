@@ -4,7 +4,7 @@ headerDepth: 4
 
 # UtilsLibrary
 
-**Common utility functions used across Dexalot&#x27;s smart contracts.**
+**Common utility functions used across Dexalot's smart contracts.**
 
 **Dev notes:** \
 This library provides a set of simple, pure functions to be used in other contracts.

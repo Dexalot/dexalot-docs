@@ -10,52 +10,52 @@ Abstract upgradeable base contract for Dexalot yield adapters under the Keeper-D
 
 **Dev notes:** \
 Manages role-based access control, stateless principal accounting, keeper-driven target-ratio
-     rebalancing, admin principal dust reconciliation, and harvesting accrued protocol yield into
-     &#x60;PortfolioMain.bridgeFeeCollected&#x60;.
+rebalancing, admin principal dust reconciliation, and harvesting accrued protocol yield into
+`PortfolioMain.bridgeFeeCollected`.
 
-     Keeper-Driven Vault Buffer architecture:
-     - User deposits stay idle in &#x60;PortfolioMain&#x60; and never supply into lending pools directly; only
-       &#x60;KEEPER_ROLE&#x60; / &#x60;DEFAULT_ADMIN_ROLE&#x60; supplies or unwinds toward &#x60;yieldStakeBps&#x60; via &#x60;rebalanceYield&#x60;,
-       eliminating user-triggered supply rounding-griefing vectors and lending-pool gas overhead on deposits.
-     - DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume &#x60;PortfolioMain&#x60;
-       idle reserves first (&#x60;_quantity &lt;&#x3D; idle&#x60; makes zero adapter calls) and invoke &#x60;onWithdraw&#x60; strictly
-       for any mandatory &#x60;shortfall &#x3D; _quantity - idle&#x60; with full available gas (no synchronous impaired-pool
-       pro-rata, &#x60;try/catch&#x60;, or &#x60;reserveGas&#x60; cushions). Idle buffer depletion during external market
-       illiquidity is accepted by design in exchange for deterministic cross-chain withdrawal execution;
-       idle replenishment and shared-pool liquidity rescues are executed asynchronously by &#x60;KEEPER_ROLE&#x60;
-       (&#x60;rebalanceYield&#x60;) and &#x60;DEFAULT_ADMIN_ROLE&#x60; (&#x60;withdrawPrincipalToPortfolio&#x60;).
-     - Stateless per-operation rounding tolerances (&#x60;_maxRoundingDust&#x60;) bound lending-pool share/index
-       truncation without cross-epoch debt counters, paired with &#x60;DEFAULT_ADMIN_ROLE&#x60; &#x60;reconcilePrincipal&#x60;.
+Keeper-Driven Vault Buffer architecture:
+- User deposits stay idle in `PortfolioMain` and never supply into lending pools directly; only
+  `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` supplies or unwinds toward `yieldStakeBps` via `rebalanceYield`,
+  eliminating user-triggered supply rounding-griefing vectors and lending-pool gas overhead on deposits.
+- DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume `PortfolioMain`
+  idle reserves first (`_quantity <= idle` makes zero adapter calls) and invoke `onWithdraw` strictly
+  for any mandatory `shortfall = _quantity - idle` with full available gas (no synchronous impaired-pool
+  pro-rata, `try/catch`, or `reserveGas` cushions). Idle buffer depletion during external market
+  illiquidity is accepted by design in exchange for deterministic cross-chain withdrawal execution;
+  idle replenishment and shared-pool liquidity rescues are executed asynchronously by `KEEPER_ROLE`
+  (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`withdrawPrincipalToPortfolio`).
+- Stateless per-operation rounding tolerances (`_maxRoundingDust`) bound lending-pool share/index
+  truncation without cross-epoch debt counters, paired with `DEFAULT_ADMIN_ROLE` `reconcilePrincipal`.
 
-     Multi-chain native vs. wrapped asset architecture:
-     - Supports both native gas tokens (&#x60;address(0)&#x60;) and standard ERC-20 tokens so child adapters
-       can match the native/wrapped model of their host chain&#x27;s &#x60;PortfolioMain&#x60;:
-       1. Avalanche C-Chain (&#x60;AvalancheYieldAdapter&#x60;): &#x60;PortfolioMain&#x60; allows raw native AVAX deposits
-          (&#x60;nativeDepositsRestricted &#x3D;&#x3D; false&#x60;) and BENQI&#x27;s &#x60;qiAVAX&#x60; market operates directly on
-          native AVAX, avoiding unnecessary wrap/unwrap overhead on every stake and unstake
-          (while optional Aave V4 native routing auto-wraps via &#x60;WAVAX&#x60;).
-       2. Arbitrum One, Base &amp; other chains (&#x60;AaveAdapter&#x60;, &#x60;AaveV4Adapter&#x60;): &#x60;PortfolioMain&#x60; restricts
-          raw native ETH deposits (&#x60;nativeDepositsRestricted &#x3D;&#x3D; true&#x60;), wrapping incoming ETH into &#x60;WETH&#x60;
-          upon deposit and unwrapping on withdrawal only when &#x60;Options.UNWRAP&#x60; is requested. Accordingly,
-          these adapters operate exclusively on ERC-20 tokens (&#x60;WETH&#x60;, &#x60;USDT&#x60;, &#x60;USDC&#x60;, etc.).
+Multi-chain native vs. wrapped asset architecture:
+- Supports both native gas tokens (`address(0)`) and standard ERC-20 tokens so child adapters
+  can match the native/wrapped model of their host chain's `PortfolioMain`:
+  1. Avalanche C-Chain (`AvalancheYieldAdapter`): `PortfolioMain` allows raw native AVAX deposits
+     (`nativeDepositsRestricted == false`) and BENQI's `qiAVAX` market operates directly on
+     native AVAX, avoiding unnecessary wrap/unwrap overhead on every stake and unstake
+     (while optional Aave V4 native routing auto-wraps via `WAVAX`).
+  2. Arbitrum One, Base & other chains (`AaveAdapter`, `AaveV4Adapter`): `PortfolioMain` restricts
+     raw native ETH deposits (`nativeDepositsRestricted == true`), wrapping incoming ETH into `WETH`
+     upon deposit and unwrapping on withdrawal only when `Options.UNWRAP` is requested. Accordingly,
+     these adapters operate exclusively on ERC-20 tokens (`WETH`, `USDT`, `USDC`, etc.).
 
-     Cross-chain design choices (shared symbols &amp; settlement windows):
-     - FIFO idle-first withdrawals &amp; shared-symbol multi-chain fungibility (e.g., &#x60;USDC&#x60;, &#x60;USDT&#x60;):
-       &#x60;PortfolioSub&#x60; maintains a unified fungible L1 ledger across all host chains, while each host chain&#x27;s
-       &#x60;PortfolioMain&#x60; + yield adapter stakes into an independent local lending venue using a 1:1 custody
-       FIFO idle-first waterfall (&#x60;_ensureLiquidity&#x60;). Neither single-chain withdrawals nor cross-chain
-       withdrawals apply synchronous pro-rata haircuts or opportunistic pool pulls during market impairment:
-       early withdrawals within liquid host backing (&#x60;idle + poolLiquidity&#x60;) settle 1:1 (consuming &#x60;idle&#x60;
-       first, then &#x60;shortfall&#x60; from the pool), and withdrawals whose &#x60;shortfall&#x60; exceeds &#x60;poolLiquidity&#x60;
-       revert cleanly so bridge payloads remain retriable. Enforcing synchronous haircuts or opportunistic
-       pool redemptions inside cross-chain bridge callbacks would break 1:1 fungibility and introduce
-       relayer gas-starvation / flash-loan timing surfaces. Impairment tail risk is instead managed
-       operationally via conservative per-chain &#x60;yieldStakeBps&#x60;, automated keeper &#x60;rebalanceYield&#x60; /
-       admin &#x60;withdrawPrincipalToPortfolio&#x60; rescues, and L1 &#x60;DelayedTransfers&#x60; / &#x60;AuctionMode&#x60; / pause controls.
-     - In-flight cross-chain deposits: &#x60;rebalanceYield&#x60; intentionally does NOT track or exclude unsettled
-       outbound &#x60;DEPOSIT&#x60; messages (e.g., via a reverse &#x60;DEPOSIT_ACK&#x60; / &#x60;pendingOutboundDeposits&#x60; ledger)
-       to avoid cross-chain ack messaging overhead, liveness risks, and stuck-quota drift if an ack is delayed
-       or fails. The brief settlement-window exposure is bounded by the same operational controls above.
+Cross-chain design choices (shared symbols & settlement windows):
+- FIFO idle-first withdrawals & shared-symbol multi-chain fungibility (e.g., `USDC`, `USDT`):
+  `PortfolioSub` maintains a unified fungible L1 ledger across all host chains, while each host chain's
+  `PortfolioMain` + yield adapter stakes into an independent local lending venue using a 1:1 custody
+  FIFO idle-first waterfall (`_ensureLiquidity`). Neither single-chain withdrawals nor cross-chain
+  withdrawals apply synchronous pro-rata haircuts or opportunistic pool pulls during market impairment:
+  early withdrawals within liquid host backing (`idle + poolLiquidity`) settle 1:1 (consuming `idle`
+  first, then `shortfall` from the pool), and withdrawals whose `shortfall` exceeds `poolLiquidity`
+  revert cleanly so bridge payloads remain retriable. Enforcing synchronous haircuts or opportunistic
+  pool redemptions inside cross-chain bridge callbacks would break 1:1 fungibility and introduce
+  relayer gas-starvation / flash-loan timing surfaces. Impairment tail risk is instead managed
+  operationally via conservative per-chain `yieldStakeBps`, automated keeper `rebalanceYield` /
+  admin `withdrawPrincipalToPortfolio` rescues, and L1 `DelayedTransfers` / `AuctionMode` / pause controls.
+- In-flight cross-chain deposits: `rebalanceYield` intentionally does NOT track or exclude unsettled
+  outbound `DEPOSIT` messages (e.g., via a reverse `DEPOSIT_ACK` / `pendingOutboundDeposits` ledger)
+  to avoid cross-chain ack messaging overhead, liveness risks, and stuck-quota drift if an ack is delayed
+  or fails. The brief settlement-window exposure is bounded by the same operational controls above.
 
 ## Variables
 

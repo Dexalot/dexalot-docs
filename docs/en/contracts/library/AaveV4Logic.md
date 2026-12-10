@@ -7,12 +7,12 @@ headerDepth: 4
 **AaveV4Logic**
 
 Shared internal library for Aave V4 Spoke/Hub reserve validation, liquidity queries,
-        supply, and withdrawal with rounding-dust fallback.
+supply, and withdrawal with rounding-dust fallback.
 
 **Dev notes:** \
 All functions are `internal`, so Solidity inlines them directly into `AaveV4Adapter` and
-     `AvalancheYieldAdapter` with zero delegatecall/external-call overhead while maintaining a
-     single source of truth for Aave V4 protocol interactions.
+`AvalancheYieldAdapter` with zero delegatecall/external-call overhead while maintaining a
+single source of truth for Aave V4 protocol interactions.
 
 ## Variables
 
@@ -139,8 +139,8 @@ Withdraws up to `_amount` of `_reserveAsset` from `(_spoke, _reserveId)` to `add
 
 **Dev notes:** \
 If a finite withdrawal reverts due to share-burn rounding while `_allowMaxFallback` is true and
-     `available <= _principalStaked + 1`, falls back to `type(uint256).max` to redeem the exact
-     remaining share balance. Measures actual ERC-20 balance delta received by `address(this)`.
+`available <= _principalStaked + 1`, falls back to `type(uint256).max` to redeem the exact
+remaining share balance. Measures actual ERC-20 balance delta received by `address(this)`.
 
 ```solidity:no-line-numbers
 function withdraw(address _spoke, uint256 _reserveId, address _reserveAsset, uint256 _amount, uint256 _principalStaked, bool _allowMaxFallback) internal returns (uint256 withdrawn)

@@ -85,7 +85,7 @@ function withdraw(uint256 wad) external
 **AvalancheYieldAdapter**
 
 Per-token yield router integrating Dexalot PortfolioMain on Avalanche C-Chain (43114)
-   with both BENQI (`qiToken` / `qiAVAX`) and Aave V4 (`Spoke` / `Hub`) lending markets.
+with both BENQI (`qiToken` / `qiAVAX`) and Aave V4 (`Spoke` / `Hub`) lending markets.
 
 **Dev notes:** \
 Shares all Aave V4 Spoke/Hub reserve validation, liquidity, supply, and withdrawal logic
@@ -214,7 +214,7 @@ Returns this adapter's total underlying balance (principal + accrued interest) f
 
 **Dev notes:** \
 Non-view because BENQI's `balanceOfUnderlying` accrues interest on-chain;
-     off-chain callers can use `callStatic.getTotalUnderlying(_token)` for a zero-gas read.
+off-chain callers can use `callStatic.getTotalUnderlying(_token)` for a zero-gas read.
 
 ```solidity:no-line-numbers
 function getTotalUnderlying(address _token) public returns (uint256)
@@ -310,11 +310,11 @@ Updates the `WAVAX` contract address used when native `AVAX` (`address(0)`) is r
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`.
-     OPERATIONAL RUNBOOK: NEVER clear (`address(0)`) or change `wavax` while native `AVAX` (`address(0)`)
-     is routed to `Venue.AAVE_V4` (`tokenRoutes[address(0)].venue == Venue.AAVE_V4`), especially when
-     `principalStaked[address(0)] > 0`—doing so causes `_withdrawAaveV4` / `onWithdraw` to revert because
-     `wavax` is required to redeem from the Spoke and unwrap back to native AVAX. Always unwind, harvest,
-     and `disableTokenRoute(address(0))` (or switch to `Venue.BENQI`) before modifying `wavax`.
+OPERATIONAL RUNBOOK: NEVER clear (`address(0)`) or change `wavax` while native `AVAX` (`address(0)`)
+is routed to `Venue.AAVE_V4` (`tokenRoutes[address(0)].venue == Venue.AAVE_V4`), especially when
+`principalStaked[address(0)] > 0`—doing so causes `_withdrawAaveV4` / `onWithdraw` to revert because
+`wavax` is required to redeem from the Spoke and unwrap back to native AVAX. Always unwind, harvest,
+and `disableTokenRoute(address(0))` (or switch to `Venue.BENQI`) before modifying `wavax`.
 
 ```solidity:no-line-numbers
 function setWavax(address _wavax) external
@@ -332,10 +332,10 @@ Routes `_underlyingToken` to a BENQI `qiToken` market (`qiAVAX` for `address(0)`
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Switching away from an existing route requires
-     `principalStaked[_underlyingToken] == 0`.
-     Operational sequence when migrating an existing route: always run `harvestYield` before
-     `withdrawPrincipalToPortfolio` -> `setBenqiMarket` so residual yield is not stranded in
-     an old/frozen Aave V4 reserve.
+`principalStaked[_underlyingToken] == 0`.
+Operational sequence when migrating an existing route: always run `harvestYield` before
+`withdrawPrincipalToPortfolio` -> `setBenqiMarket` so residual yield is not stranded in
+an old/frozen Aave V4 reserve.
 
 ```solidity:no-line-numbers
 function setBenqiMarket(address _underlyingToken, address _qiToken) external
@@ -354,12 +354,12 @@ Routes `_underlyingToken` to an explicit Aave V4 `(_spoke, _reserveId)` market
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Uses `defaultAaveV4Spoke` if `_spoke == address(0)`.
-     Validates the reserve asset and rejects aliasing native `AVAX` (`address(0)`) and `WAVAX`
-     onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
-     requires `principalStaked[_underlyingToken] == 0`.
-     Operational sequence when migrating an existing route: always run `harvestYield` before
-     `withdrawPrincipalToPortfolio` -> `setAaveV4Market` so residual yield is not stranded in
-     an old/frozen reserve.
+Validates the reserve asset and rejects aliasing native `AVAX` (`address(0)`) and `WAVAX`
+onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
+requires `principalStaked[_underlyingToken] == 0`.
+Operational sequence when migrating an existing route: always run `harvestYield` before
+`withdrawPrincipalToPortfolio` -> `setAaveV4Market` so residual yield is not stranded in
+an old/frozen reserve.
 
 ```solidity:no-line-numbers
 function setAaveV4Market(address _underlyingToken, address _spoke, uint256 _reserveId) external
@@ -379,11 +379,11 @@ Convenience helper to route `_underlyingToken` to `defaultAaveV4Spoke` by lookin
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Rejects aliasing native `AVAX` (`address(0)`) and `WAVAX`
-     onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
-     requires `principalStaked[_underlyingToken] == 0`.
-     Operational sequence when migrating an existing route: always run `harvestYield` before
-     `withdrawPrincipalToPortfolio` -> `setAaveV4Token` so residual yield is not stranded in
-     an old/frozen reserve.
+onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
+requires `principalStaked[_underlyingToken] == 0`.
+Operational sequence when migrating an existing route: always run `harvestYield` before
+`withdrawPrincipalToPortfolio` -> `setAaveV4Token` so residual yield is not stranded in
+an old/frozen reserve.
 
 ```solidity:no-line-numbers
 function setAaveV4Token(address _underlyingToken) external
@@ -401,11 +401,11 @@ Disables the active yield route for `_underlyingToken` once `principalStaked` is
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Intentionally checks only `principalStaked[_underlyingToken] == 0`
-     (not external protocol balances) so third-party dust donations or impaired/paused markets can never DoS
-     route disablement.
-     Operational sequence: always run `harvestYield` before `withdrawPrincipalToPortfolio` ->
-     `disableTokenRoute` to avoid stranding accrued yield in a non-tokenized Aave V4 reserve that may later
-     be frozen.
+(not external protocol balances) so third-party dust donations or impaired/paused markets can never DoS
+route disablement.
+Operational sequence: always run `harvestYield` before `withdrawPrincipalToPortfolio` ->
+`disableTokenRoute` to avoid stranding accrued yield in a non-tokenized Aave V4 reserve that may later
+be frozen.
 
 ```solidity:no-line-numbers
 function disableTokenRoute(address _underlyingToken) external
@@ -420,15 +420,15 @@ function disableTokenRoute(address _underlyingToken) external
 #### claimAndSweepBenqiRewards
 
 Claims accrued BENQI liquidity mining rewards (QI and AVAX) from `comptroller`
-        and sweeps them to `_recipient`
+and sweeps them to `_recipient`
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Rejects sweeping any actively routed underlying
-     ERC-20 token or `qiToken` share contract as `_qiRewardToken`.
-     OPERATIONAL RUNBOOK: Call `claimAndSweepBenqiRewards` BEFORE disabling or switching a BENQI route
-     (`disableTokenRoute` / `setAaveV4Market` / `setAaveV4Token`) so `supportedQiTokens` still includes
-     the market for targeted gas-bounded `claimReward(..., supportedQiTokens)` calls rather than falling
-     back to Comptroller's global all-markets scan.
+ERC-20 token or `qiToken` share contract as `_qiRewardToken`.
+OPERATIONAL RUNBOOK: Call `claimAndSweepBenqiRewards` BEFORE disabling or switching a BENQI route
+(`disableTokenRoute` / `setAaveV4Market` / `setAaveV4Token`) so `supportedQiTokens` still includes
+the market for targeted gas-bounded `claimReward(..., supportedQiTokens)` calls rather than falling
+back to Comptroller's global all-markets scan.
 
 ```solidity:no-line-numbers
 function claimAndSweepBenqiRewards(address _qiRewardToken, address _recipient) external
@@ -593,8 +593,8 @@ function _withdrawAaveV4(address _token, address _spokeAddr, uint256 _reserveId,
 
 **Dev notes:** \
 Prevents native AVAX (`address(0)`) and `WAVAX` from sharing the same Aave V4
-     `(spoke, reserveId)` position, which would alias `getTotalUnderlying` across
-     separate `principalStaked` buckets.
+`(spoke, reserveId)` position, which would alias `getTotalUnderlying` across
+separate `principalStaked` buckets.
 
 ```solidity:no-line-numbers
 function _validateNoSharedAaveV4Alias(address _underlyingToken, address _spoke, uint256 _reserveId) internal view

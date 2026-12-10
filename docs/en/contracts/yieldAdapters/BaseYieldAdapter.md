@@ -15,47 +15,47 @@ rebalancing, admin principal dust reconciliation, and harvesting accrued protoco
 
 Keeper-Driven Vault Buffer architecture:
 - User deposits stay idle in `PortfolioMain` and never supply into lending pools directly; only
-  `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` supplies or unwinds toward `yieldStakeBps` via `rebalanceYield`,
-  eliminating user-triggered supply rounding-griefing vectors and lending-pool gas overhead on deposits.
+`KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` supplies or unwinds toward `yieldStakeBps` via `rebalanceYield`,
+eliminating user-triggered supply rounding-griefing vectors and lending-pool gas overhead on deposits.
 - DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume `PortfolioMain`
-  idle reserves first (`_quantity <= idle` makes zero adapter calls) and invoke `onWithdraw` strictly
-  for any mandatory `shortfall = _quantity - idle` with full available gas (no synchronous impaired-pool
-  pro-rata, `try/catch`, or `reserveGas` cushions). Idle buffer depletion during external market
-  illiquidity is accepted by design in exchange for deterministic cross-chain withdrawal execution;
-  idle replenishment and shared-pool liquidity rescues are executed asynchronously by `KEEPER_ROLE`
-  (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`withdrawPrincipalToPortfolio`).
+idle reserves first (`_quantity <= idle` makes zero adapter calls) and invoke `onWithdraw` strictly
+for any mandatory `shortfall = _quantity - idle` with full available gas (no synchronous impaired-pool
+pro-rata, `try/catch`, or `reserveGas` cushions). Idle buffer depletion during external market
+illiquidity is accepted by design in exchange for deterministic cross-chain withdrawal execution;
+idle replenishment and shared-pool liquidity rescues are executed asynchronously by `KEEPER_ROLE`
+(`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`withdrawPrincipalToPortfolio`).
 - Stateless per-operation rounding tolerances (`_maxRoundingDust`) bound lending-pool share/index
-  truncation without cross-epoch debt counters, paired with `DEFAULT_ADMIN_ROLE` `reconcilePrincipal`.
+truncation without cross-epoch debt counters, paired with `DEFAULT_ADMIN_ROLE` `reconcilePrincipal`.
 
 Multi-chain native vs. wrapped asset architecture:
 - Supports both native gas tokens (`address(0)`) and standard ERC-20 tokens so child adapters
-  can match the native/wrapped model of their host chain's `PortfolioMain`:
-  1. Avalanche C-Chain (`AvalancheYieldAdapter`): `PortfolioMain` allows raw native AVAX deposits
-     (`nativeDepositsRestricted == false`) and BENQI's `qiAVAX` market operates directly on
-     native AVAX, avoiding unnecessary wrap/unwrap overhead on every stake and unstake
-     (while optional Aave V4 native routing auto-wraps via `WAVAX`).
-  2. Arbitrum One, Base & other chains (`AaveAdapter`, `AaveV4Adapter`): `PortfolioMain` restricts
-     raw native ETH deposits (`nativeDepositsRestricted == true`), wrapping incoming ETH into `WETH`
-     upon deposit and unwrapping on withdrawal only when `Options.UNWRAP` is requested. Accordingly,
-     these adapters operate exclusively on ERC-20 tokens (`WETH`, `USDT`, `USDC`, etc.).
+can match the native/wrapped model of their host chain's `PortfolioMain`:
+1. Avalanche C-Chain (`AvalancheYieldAdapter`): `PortfolioMain` allows raw native AVAX deposits
+(`nativeDepositsRestricted == false`) and BENQI's `qiAVAX` market operates directly on
+native AVAX, avoiding unnecessary wrap/unwrap overhead on every stake and unstake
+(while optional Aave V4 native routing auto-wraps via `WAVAX`).
+2. Arbitrum One, Base & other chains (`AaveAdapter`, `AaveV4Adapter`): `PortfolioMain` restricts
+raw native ETH deposits (`nativeDepositsRestricted == true`), wrapping incoming ETH into `WETH`
+upon deposit and unwrapping on withdrawal only when `Options.UNWRAP` is requested. Accordingly,
+these adapters operate exclusively on ERC-20 tokens (`WETH`, `USDT`, `USDC`, etc.).
 
 Cross-chain design choices (shared symbols & settlement windows):
 - FIFO idle-first withdrawals & shared-symbol multi-chain fungibility (e.g., `USDC`, `USDT`):
-  `PortfolioSub` maintains a unified fungible L1 ledger across all host chains, while each host chain's
-  `PortfolioMain` + yield adapter stakes into an independent local lending venue using a 1:1 custody
-  FIFO idle-first waterfall (`_ensureLiquidity`). Neither single-chain withdrawals nor cross-chain
-  withdrawals apply synchronous pro-rata haircuts or opportunistic pool pulls during market impairment:
-  early withdrawals within liquid host backing (`idle + poolLiquidity`) settle 1:1 (consuming `idle`
-  first, then `shortfall` from the pool), and withdrawals whose `shortfall` exceeds `poolLiquidity`
-  revert cleanly so bridge payloads remain retriable. Enforcing synchronous haircuts or opportunistic
-  pool redemptions inside cross-chain bridge callbacks would break 1:1 fungibility and introduce
-  relayer gas-starvation / flash-loan timing surfaces. Impairment tail risk is instead managed
-  operationally via conservative per-chain `yieldStakeBps`, automated keeper `rebalanceYield` /
-  admin `withdrawPrincipalToPortfolio` rescues, and L1 `DelayedTransfers` / `AuctionMode` / pause controls.
+`PortfolioSub` maintains a unified fungible L1 ledger across all host chains, while each host chain's
+`PortfolioMain` + yield adapter stakes into an independent local lending venue using a 1:1 custody
+FIFO idle-first waterfall (`_ensureLiquidity`). Neither single-chain withdrawals nor cross-chain
+withdrawals apply synchronous pro-rata haircuts or opportunistic pool pulls during market impairment:
+early withdrawals within liquid host backing (`idle + poolLiquidity`) settle 1:1 (consuming `idle`
+first, then `shortfall` from the pool), and withdrawals whose `shortfall` exceeds `poolLiquidity`
+revert cleanly so bridge payloads remain retriable. Enforcing synchronous haircuts or opportunistic
+pool redemptions inside cross-chain bridge callbacks would break 1:1 fungibility and introduce
+relayer gas-starvation / flash-loan timing surfaces. Impairment tail risk is instead managed
+operationally via conservative per-chain `yieldStakeBps`, automated keeper `rebalanceYield` /
+admin `withdrawPrincipalToPortfolio` rescues, and L1 `DelayedTransfers` / `AuctionMode` / pause controls.
 - In-flight cross-chain deposits: `rebalanceYield` intentionally does NOT track or exclude unsettled
-  outbound `DEPOSIT` messages (e.g., via a reverse `DEPOSIT_ACK` / `pendingOutboundDeposits` ledger)
-  to avoid cross-chain ack messaging overhead, liveness risks, and stuck-quota drift if an ack is delayed
-  or fails. The brief settlement-window exposure is bounded by the same operational controls above.
+outbound `DEPOSIT` messages (e.g., via a reverse `DEPOSIT_ACK` / `pendingOutboundDeposits` ledger)
+to avoid cross-chain ack messaging overhead, liveness risks, and stuck-quota drift if an ack is delayed
+or fails. The brief settlement-window exposure is bounded by the same operational controls above.
 
 ## Variables
 
@@ -195,7 +195,7 @@ Returns the interest accrued above `principalStaked` for `_token` at the current
 
 **Dev notes:** \
 Non-view because BENQI's `balanceOfUnderlying` accrues interest on-chain;
-     off-chain callers can use `callStatic.getAccruedYield(_token)` for a zero-gas read.
+off-chain callers can use `callStatic.getAccruedYield(_token)` for a zero-gas read.
 
 ```solidity:no-line-numbers
 function getAccruedYield(address _token) public returns (uint256)
@@ -219,7 +219,7 @@ Whether this adapter natively stakes `address(0)` without wrapping
 
 **Dev notes:** \
 False by default (ERC-20-only adapters like `AaveAdapter` and `AaveV4Adapter`).
-     Override to `true` in native-capable adapters (`AvalancheYieldAdapter`).
+Override to `true` in native-capable adapters (`AvalancheYieldAdapter`).
 
 ```solidity:no-line-numbers
 function supportsNative() public view virtual returns (bool)
@@ -310,13 +310,13 @@ Pauses rebalancing and yield harvesting operations
 
 **Dev notes:** \
 OPERATIONAL RUNBOOK — Emergency Market Incident Sequence:
-     1. Call `PortfolioMain.setYieldStakeBps(symbol, 0)` first to revoke ERC-20 allowance from
-        `PortfolioMain` and set target stake to `0`.
-     2. Call `pause()` to halt `rebalanceYield` and `harvestYield` while keeping user shortfall
-        redemptions (`onWithdraw`), incremental admin rescues (`withdrawPrincipalToPortfolio`),
-        `reconcilePrincipal`, and `sweepToken` operational.
-     3. Call `withdrawPrincipalToPortfolio(token)` (repeatable as borrower liquidity returns)
-        until `principalStaked[token] == 0`.
+1. Call `PortfolioMain.setYieldStakeBps(symbol, 0)` first to revoke ERC-20 allowance from
+`PortfolioMain` and set target stake to `0`.
+2. Call `pause()` to halt `rebalanceYield` and `harvestYield` while keeping user shortfall
+redemptions (`onWithdraw`), incremental admin rescues (`withdrawPrincipalToPortfolio`),
+`reconcilePrincipal`, and `sweepToken` operational.
+3. Call `withdrawPrincipalToPortfolio(token)` (repeatable as borrower liquidity returns)
+until `principalStaked[token] == 0`.
 
 ```solidity:no-line-numbers
 function pause() external
@@ -336,7 +336,7 @@ Returns the interest accrued above `principalStaked` for a PortfolioMain `_symbo
 
 **Dev notes:** \
 Resolves `_symbol` via `_resolveTokenDetails(_symbol).tokenAddress`
-     and delegates to `getAccruedYield`. Off-chain callers can use `callStatic` for a zero-gas read.
+and delegates to `getAccruedYield`. Off-chain callers can use `callStatic` for a zero-gas read.
 
 ```solidity:no-line-numbers
 function getAccruedYieldBySymbol(bytes32 _symbol) external returns (uint256)
@@ -360,10 +360,10 @@ Updates the linked PortfolioMain address
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`.
-     OPERATIONAL RUNBOOK: Never re-point `portfolioMain` to a different vault while
-     `hasStakedPrincipal() == true`. Always harvest accrued yield (`harvestYield`) and unwind all
-     staked principal (`withdrawPrincipalToPortfolio`) to the original `PortfolioMain` before
-     re-linking this adapter, otherwise existing staked principal becomes withdrawable by the new vault.
+OPERATIONAL RUNBOOK: Never re-point `portfolioMain` to a different vault while
+`hasStakedPrincipal() == true`. Always harvest accrued yield (`harvestYield`) and unwind all
+staked principal (`withdrawPrincipalToPortfolio`) to the original `PortfolioMain` before
+re-linking this adapter, otherwise existing staked principal becomes withdrawable by the new vault.
 
 ```solidity:no-line-numbers
 function setPortfolioMain(address _portfolioMain) external
@@ -378,11 +378,11 @@ function setPortfolioMain(address _portfolioMain) external
 #### onWithdraw
 
 Withdraws principal from the external yield protocol back to PortfolioMain
-        to cover a user withdrawal shortfall
+to cover a user withdrawal shortfall
 
 **Dev notes:** \
 Only callable by PortfolioMain (allowed even while paused so user withdrawals never stall).
-     Reconciles `principalStaked[_token]` via `_recordPrincipalWithdrawn`.
+Reconciles `principalStaked[_token]` via `_recordPrincipalWithdrawn`.
 
 ```solidity:no-line-numbers
 function onWithdraw(address _token, uint256 _amount) external virtual returns (uint256 withdrawn)
@@ -404,30 +404,30 @@ function onWithdraw(address _token, uint256 _amount) external virtual returns (u
 #### rebalanceYield
 
 Rebalances staked principal between PortfolioMain and the underlying yield protocol
-        to align with the target `yieldStakeBps` configured in PortfolioMain
+to align with the target `yieldStakeBps` configured in PortfolioMain
 
 **Dev notes:** \
 Excludes `bridgeFeeCollected` from idle user funds so collected bridge fees and harvested
-     yield are never staked.
-     - If native deposits are restricted on `PortfolioMain`, forces `effectiveStakeBps = 0` so any
-       previously staked native funds can still be unwound safely.
-     - If `PortfolioMain` is paused, skips upward staking (`toStake = 0`) while still permitting
-       downward unwinding back to `PortfolioMain`.
-     - Caps downward unwinding at `getAvailableLiquidity(tokenAddr)` so partial pool illiquidity
-       unwinds all currently liquid cash without reverting.
-     - DESIGN CHOICE (In-Flight Cross-Chain Deposits): Intentionally does NOT track or exclude
-       unsettled outbound `DEPOSIT` messages (e.g., via a reverse `DEPOSIT_ACK` / `pendingOutboundDeposits`
-       ledger). Adding a reverse cross-chain acknowledgment loop across host chains and Dexalot L1
-       introduces extra messaging gas, liveness risk, and stuck-quota drift if an ack is delayed or fails.
-       The low-likelihood tail risk of a permanent lending loss occurring during the brief deposit
-       settlement window is managed operationally via conservative `yieldStakeBps`, periodic keeper
-       rebalancing, `AuctionMode`, `DelayedTransfers` / epoch withdrawal caps, and emergency pauses.
-     Callable by `DEFAULT_ADMIN_ROLE` or `KEEPER_ROLE` when not paused.
+yield are never staked.
+- If native deposits are restricted on `PortfolioMain`, forces `effectiveStakeBps = 0` so any
+previously staked native funds can still be unwound safely.
+- If `PortfolioMain` is paused, skips upward staking (`toStake = 0`) while still permitting
+downward unwinding back to `PortfolioMain`.
+- Caps downward unwinding at `getAvailableLiquidity(tokenAddr)` so partial pool illiquidity
+unwinds all currently liquid cash without reverting.
+- DESIGN CHOICE (In-Flight Cross-Chain Deposits): Intentionally does NOT track or exclude
+unsettled outbound `DEPOSIT` messages (e.g., via a reverse `DEPOSIT_ACK` / `pendingOutboundDeposits`
+ledger). Adding a reverse cross-chain acknowledgment loop across host chains and Dexalot L1
+introduces extra messaging gas, liveness risk, and stuck-quota drift if an ack is delayed or fails.
+The low-likelihood tail risk of a permanent lending loss occurring during the brief deposit
+settlement window is managed operationally via conservative `yieldStakeBps`, periodic keeper
+rebalancing, `AuctionMode`, `DelayedTransfers` / epoch withdrawal caps, and emergency pauses.
+Callable by `DEFAULT_ADMIN_ROLE` or `KEEPER_ROLE` when not paused.
 
-     KEEPER RUNBOOK: Off-chain keepers should simulate `rebalanceYield` via `eth_call` (and check
-     that `newPrincipalStaked` changes meaningfully) before broadcasting on-chain, because already-at-target
-     vaults, paused upward rebalances, and zero-liquidity downward unwinds succeed as no-ops (`Rebalanced`
-     emitted with unchanged `principalStaked`).
+KEEPER RUNBOOK: Off-chain keepers should simulate `rebalanceYield` via `eth_call` (and check
+that `newPrincipalStaked` changes meaningfully) before broadcasting on-chain, because already-at-target
+vaults, paused upward rebalances, and zero-liquidity downward unwinds succeed as no-ops (`Rebalanced`
+emitted with unchanged `principalStaked`).
 
 ```solidity:no-line-numbers
 function rebalanceYield(bytes32 _symbol) external
@@ -442,29 +442,29 @@ function rebalanceYield(bytes32 _symbol) external
 #### harvestYield
 
 Harvests accrued yield above `principalStaked` (retaining a 1-wei rounding cushion and
-        capped by `getAvailableLiquidity`) and credits it to `PortfolioMain.bridgeFeeCollected`
+capped by `getAvailableLiquidity`) and credits it to `PortfolioMain.bridgeFeeCollected`
 
 **Dev notes:** \
 No `l1Decimals` truncation is needed because harvested yield stays on the host chain
-     and is later withdrawn by admin via `collectBridgeFees`.
-     Increments `totalYieldWithdrawn[tokenAddr]` with cumulative harvested interest.
+and is later withdrawn by admin via `collectBridgeFees`.
+Increments `totalYieldWithdrawn[tokenAddr]` with cumulative harvested interest.
 
-     DESIGN CHOICE (Protocol-Owned Yield & 1-Wei Cushion):
-     - Accrued lending interest is protocol-owned revenue credited to `bridgeFeeCollected` rather
-       than distributed to depositors, keeping L1 user balances 1:1 backed by `userIdle + principalStaked`
-       without cross-chain rebase/index accounting.
-     - Intentionally retains a 1-wei cushion above `principalStaked` (and enforces a post-withdraw
-       `getTotalUnderlying >= principal` check) so rebasing/rayMul/share-burn rounding never dips
-       into user principal.
+DESIGN CHOICE (Protocol-Owned Yield & 1-Wei Cushion):
+- Accrued lending interest is protocol-owned revenue credited to `bridgeFeeCollected` rather
+than distributed to depositors, keeping L1 user balances 1:1 backed by `userIdle + principalStaked`
+without cross-chain rebase/index accounting.
+- Intentionally retains a 1-wei cushion above `principalStaked` (and enforces a post-withdraw
+`getTotalUnderlying >= principal` check) so rebasing/rayMul/share-burn rounding never dips
+into user principal.
 
-     OPERATIONAL & KEEPER RUNBOOK:
-     - Off-chain keepers should simulate `harvestYield` via `eth_call` before broadcasting; it reverts
-       with `NoYieldAvailable` when `totalUnderlying <= principalStaked + 1`, when market liquidity is `0`,
-       or when protocol share-burn ceil rounding would reduce remaining underlying below `principalStaked`.
-     - Adapter Detachment / Token Delisting Order: ALWAYS execute `harvestYield(_symbol)` while this
-       adapter is still active on `PortfolioMain` (`yieldAdapter() == address(this)`), the symbol is still
-       listed on `PortfolioMain`, and the market route is still enabled; detaching the adapter, removing
-       the token, or disabling the route first blocks `harvestYield` from redeeming residual yield.
+OPERATIONAL & KEEPER RUNBOOK:
+- Off-chain keepers should simulate `harvestYield` via `eth_call` before broadcasting; it reverts
+with `NoYieldAvailable` when `totalUnderlying <= principalStaked + 1`, when market liquidity is `0`,
+or when protocol share-burn ceil rounding would reduce remaining underlying below `principalStaked`.
+- Adapter Detachment / Token Delisting Order: ALWAYS execute `harvestYield(_symbol)` while this
+adapter is still active on `PortfolioMain` (`yieldAdapter() == address(this)`), the symbol is still
+listed on `PortfolioMain`, and the market route is still enabled; detaching the adapter, removing
+the token, or disabling the route first blocks `harvestYield` from redeeming residual yield.
 
 ```solidity:no-line-numbers
 function harvestYield(bytes32 _symbol) external
@@ -479,22 +479,22 @@ function harvestYield(bytes32 _symbol) external
 #### reconcilePrincipal
 
 Admin accounting escape hatch to sync `principalStaked[_token]` down to actual
-        `getTotalUnderlying(_token)` (or `0` unconditionally if `principalStaked[_token] <= _maxRoundingDust(_token)`,
-        even if receipt-token donations inflated `getTotalUnderlying(_token)`)
+`getTotalUnderlying(_token)` (or `0` unconditionally if `principalStaked[_token] <= _maxRoundingDust(_token)`,
+even if receipt-token donations inflated `getTotalUnderlying(_token)`)
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE` (allowed while paused). Replaces stateful cross-epoch
-     dust/recovery tracking with an explicit governance control to avoid multi-step share-burn rounding.
+dust/recovery tracking with an explicit governance control to avoid multi-step share-burn rounding.
 
-     OPERATIONAL RUNBOOK:
-     - WHEN TO CALL: Only (1) to clear sub-share rounding dust (`<= _maxRoundingDust(_token)`) blocking
-       market disablement or adapter replacement, or (2) after a permanent, finalized external lending
-       protocol loss / bad-debt write-off where no further on-chain position recovery will occur.
-     - DO NOT CALL during transient pool illiquidity, market pauses, or active exploit/bad-debt recovery
-       proceedings. Because `harvestYield` treats `getTotalUnderlying - principalStaked` as yield
-       credited to `bridgeFeeCollected` (excluded from user idle backing), writing down `principalStaked`
-       prematurely before an external recovery completes would classify later recovered principal as
-       protocol fees unless manually redeposited into `PortfolioMain` idle by the admin.
+OPERATIONAL RUNBOOK:
+- WHEN TO CALL: Only (1) to clear sub-share rounding dust (`<= _maxRoundingDust(_token)`) blocking
+market disablement or adapter replacement, or (2) after a permanent, finalized external lending
+protocol loss / bad-debt write-off where no further on-chain position recovery will occur.
+- DO NOT CALL during transient pool illiquidity, market pauses, or active exploit/bad-debt recovery
+proceedings. Because `harvestYield` treats `getTotalUnderlying - principalStaked` as yield
+credited to `bridgeFeeCollected` (excluded from user idle backing), writing down `principalStaked`
+prematurely before an external recovery completes would classify later recovered principal as
+protocol fees unless manually redeposited into `PortfolioMain` idle by the admin.
 
 ```solidity:no-line-numbers
 function reconcilePrincipal(address _token) external
@@ -509,13 +509,13 @@ function reconcilePrincipal(address _token) external
 #### sweepToken
 
 Sweeps unsolicited ERC-20 tokens (third-party airdrops or accidental direct transfers)
-        held directly by the adapter to `_recipient`
+held directly by the adapter to `_recipient`
 
 **Dev notes:** \
 Blocks sweeping protocol share tokens (`aToken` / `qiToken`) so staked principal can
-     never be touched. Because all adapter rebalance/withdrawal/harvest paths are `nonReentrant`
-     and leave 0 idle underlying in the adapter upon completion, any raw underlying ERC-20
-     balance sitting in the adapter at rest is guaranteed to be unsolicited dust/airdrops.
+never be touched. Because all adapter rebalance/withdrawal/harvest paths are `nonReentrant`
+and leave 0 idle underlying in the adapter upon completion, any raw underlying ERC-20
+balance sitting in the adapter at rest is guaranteed to be unsolicited dust/airdrops.
 
 ```solidity:no-line-numbers
 function sweepToken(address _token, address _recipient) external
@@ -534,8 +534,8 @@ Returns true if any token registered in `PortfolioMain` still has non-zero `prin
 
 **Dev notes:** \
 Purely reads `principalStaked` without calling external lending protocols so receipt-token
-     donations or malfunctioning markets can never block `PortfolioMain.setYieldAdapter`.
-     Admin should harvest any accrued yield before replacing the adapter.
+donations or malfunctioning markets can never block `PortfolioMain.setYieldAdapter`.
+Admin should harvest any accrued yield before replacing the adapter.
 
 ```solidity:no-line-numbers
 function hasStakedPrincipal() external view returns (bool)
@@ -553,20 +553,20 @@ Redeems up to `min(principalStaked[_token], getAvailableLiquidity(_token))` back
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE` (allowed while paused so admin can incrementally rescue
-     available liquidity during partial market illiquidity without unpausing `rebalanceYield`).
-     Returns `0` without reverting when `principalStaked == 0` or `getAvailableLiquidity(_token) == 0`
-     (e.g., 100% utilization or paused external reserve). Clears any sub-share rounding residual
-     within `_maxRoundingDust(_token)` once unwound so market disablement and adapter replacement
-     are never blocked.
+available liquidity during partial market illiquidity without unpausing `rebalanceYield`).
+Returns `0` without reverting when `principalStaked == 0` or `getAvailableLiquidity(_token) == 0`
+(e.g., 100% utilization or paused external reserve). Clears any sub-share rounding residual
+within `_maxRoundingDust(_token)` once unwound so market disablement and adapter replacement
+are never blocked.
 
-     OPERATIONAL RUNBOOK — Disabling / Migrating a Market or Replacing the Adapter:
-     1. Call `PortfolioMain.setYieldStakeBps(_symbol, 0)` so idle funds are not re-staked.
-     2. Call `harvestYield(_symbol)` (while unpaused and still active on `PortfolioMain`) OR call it
-        immediately after `withdrawPrincipalToPortfolio(_token)` and BEFORE disabling/re-routing the
-        market or calling `PortfolioMain.setYieldAdapter(...)`, so accrued yield is never stranded.
-     3. Call `withdrawPrincipalToPortfolio(_token)` (repeating if partially illiquid) until
-        `principalStaked[_token] == 0`.
-     4. Disable/re-point the market route or swap `PortfolioMain.setYieldAdapter(newAdapter)`.
+OPERATIONAL RUNBOOK — Disabling / Migrating a Market or Replacing the Adapter:
+1. Call `PortfolioMain.setYieldStakeBps(_symbol, 0)` so idle funds are not re-staked.
+2. Call `harvestYield(_symbol)` (while unpaused and still active on `PortfolioMain`) OR call it
+immediately after `withdrawPrincipalToPortfolio(_token)` and BEFORE disabling/re-routing the
+market or calling `PortfolioMain.setYieldAdapter(...)`, so accrued yield is never stranded.
+3. Call `withdrawPrincipalToPortfolio(_token)` (repeating if partially illiquid) until
+`principalStaked[_token] == 0`.
+4. Disable/re-point the market route or swap `PortfolioMain.setYieldAdapter(newAdapter)`.
 
 ```solidity:no-line-numbers
 function withdrawPrincipalToPortfolio(address _token) external returns (uint256 withdrawn)
@@ -652,10 +652,10 @@ Reconciles `principalStaked[_token]` after a redemption returns `_withdrawn`
 
 **Dev notes:** \
 Resets `principalStaked[_token]` to 0 if the entire tracked principal was redeemed or if the
-     underlying lending position is empty (`remainingUnderlying == 0`). Clamps protocol scaled-balance
-     or share rounding drift within `_maxRoundingDust(_token)` down to `remainingUnderlying` so
-     partial withdrawals never leave `principalStaked` above actual underlying due to sub-cent dust,
-     while leaving any larger discrepancy unmasked for admin inspection / `reconcilePrincipal`.
+underlying lending position is empty (`remainingUnderlying == 0`). Clamps protocol scaled-balance
+or share rounding drift within `_maxRoundingDust(_token)` down to `remainingUnderlying` so
+partial withdrawals never leave `principalStaked` above actual underlying due to sub-cent dust,
+while leaving any larger discrepancy unmasked for admin inspection / `reconcilePrincipal`.
 
 ```solidity:no-line-numbers
 function _recordPrincipalWithdrawn(address _token, uint256 _withdrawn, uint256 _currentPrincipal) internal
@@ -672,12 +672,12 @@ function _recordPrincipalWithdrawn(address _token, uint256 _withdrawn, uint256 _
 #### _recordPrincipalSupplied
 
 Statelessly verifies a protocol supply crediting `_credited` underlying units, reconciles
-        sub-dust mint truncation on `principalStaked[_token]`, and emits `Supplied`
+sub-dust mint truncation on `principalStaked[_token]`, and emits `Supplied`
 
 **Dev notes:** \
 Only reachable from `rebalanceYield` (`onlyAdminOrKeeper`), so external users can never
-     trigger or grief supply rounding truncation. Reverts with `MintFailed(0)` if `_credited == 0`
-     or `MintFailed(loss)` if single-supply truncation exceeds `_maxRoundingDust(_token)`.
+trigger or grief supply rounding truncation. Reverts with `MintFailed(0)` if `_credited == 0`
+or `MintFailed(loss)` if single-supply truncation exceeds `_maxRoundingDust(_token)`.
 
 ```solidity:no-line-numbers
 function _recordPrincipalSupplied(address _token, uint256 _amount, uint256 _credited) internal
@@ -787,7 +787,7 @@ function _withdraw(address _token, uint256 _amount, address _recipient) internal
 #### _isProtocolShare
 
 Whether `_token` is a protocol receipt/share token (e.g., `aToken` or `qiToken`)
-        representing staked user principal
+representing staked user principal
 
 **Dev notes:** \
 Overridden in subclasses so `sweepToken` cannot extract staked principal shares

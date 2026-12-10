@@ -133,19 +133,19 @@ Enables or disables Aave V3 staking support for an underlying ERC-20 asset (incl
 
 **Dev notes:** \
 Queries `aavePool.getReserveData(_underlyingToken).aTokenAddress` to verify the reserve exists on Aave V3.
-     Maintains `supportedATokens` so `claimAndSweepRewards` can claim incentives across all active reserves.
-     Reverts if `_underlyingToken == address(0)` because native ETH is wrapped by `PortfolioMain`, or if
-     disabling/replacing an active reserve that still has `principalStaked[_underlyingToken] != 0`.
+Maintains `supportedATokens` so `claimAndSweepRewards` can claim incentives across all active reserves.
+Reverts if `_underlyingToken == address(0)` because native ETH is wrapped by `PortfolioMain`, or if
+disabling/replacing an active reserve that still has `principalStaked[_underlyingToken] != 0`.
 
-     OPERATIONAL RUNBOOK — Disabling or Replacing an Aave V3 Reserve:
-     1. Call `PortfolioMain.setYieldStakeBps(symbol, 0)` and unwind via `withdrawPrincipalToPortfolio(_underlyingToken)`.
-     2. Call `harvestYield(symbol)` BEFORE `setSupportedToken(_underlyingToken, false)` so residual rebasing
-        `aToken` interest is redeemed and credited to `bridgeFeeCollected` while `tokenToAToken` is still mapped.
-     3. Call `claimAndSweepRewards(recipient)` BEFORE `setSupportedToken(_underlyingToken, false)` because
-        disabling removes `existingAToken` from `supportedATokens[]` (any unclaimed incentives after removal
-        can still be recovered selectively via `claimReward([oldAToken], reward, type(uint256).max, recipient)`).
-     4. Warning: Once `isAToken[existingAToken]` is cleared to `false`, `sweepToken(existingAToken, ...)` is no
-        longer blocked—always harvest yield before disabling.
+OPERATIONAL RUNBOOK — Disabling or Replacing an Aave V3 Reserve:
+1. Call `PortfolioMain.setYieldStakeBps(symbol, 0)` and unwind via `withdrawPrincipalToPortfolio(_underlyingToken)`.
+2. Call `harvestYield(symbol)` BEFORE `setSupportedToken(_underlyingToken, false)` so residual rebasing
+`aToken` interest is redeemed and credited to `bridgeFeeCollected` while `tokenToAToken` is still mapped.
+3. Call `claimAndSweepRewards(recipient)` BEFORE `setSupportedToken(_underlyingToken, false)` because
+disabling removes `existingAToken` from `supportedATokens[]` (any unclaimed incentives after removal
+can still be recovered selectively via `claimReward([oldAToken], reward, type(uint256).max, recipient)`).
+4. Warning: Once `isAToken[existingAToken]` is cleared to `false`, `sweepToken(existingAToken, ...)` is no
+longer blocked—always harvest yield before disabling.
 
 ```solidity:no-line-numbers
 function setSupportedToken(address _underlyingToken, bool _enabled) external
@@ -175,11 +175,11 @@ function setRewardsController(address _rewardsController) external
 #### claimAndSweepRewards
 
 Claims all accrued Aave V3 liquidity mining rewards across all supported `aToken` reserves
-        and sends them directly to `_recipient`.
+and sends them directly to `_recipient`.
 
 **Dev notes:** \
 Aave's `RewardsController.claimAllRewards` transfers all accrued reward tokens (e.g., ARB, OP, AVAX)
-     directly to `_recipient` without touching `aToken` balances or staked user principal.
+directly to `_recipient` without touching `aToken` balances or staked user principal.
 
 ```solidity:no-line-numbers
 function claimAndSweepRewards(address _recipient) external
@@ -194,12 +194,12 @@ function claimAndSweepRewards(address _recipient) external
 #### claimReward
 
 Selectively claims a single `_reward` token across specified `_assets` (`aToken` addresses)
-        and sends it directly to `_recipient`.
+and sends it directly to `_recipient`.
 
 **Dev notes:** \
 Fallback when `claimAndSweepRewards` reverts due to an unrelated reward's `TransferStrategy`
-     (e.g., temporary underfunding during emissions top-ups). Pass `type(uint256).max` for `_amount`
-     to claim 100% of accrued `_reward`.
+(e.g., temporary underfunding during emissions top-ups). Pass `type(uint256).max` for `_amount`
+to claim 100% of accrued `_reward`.
 
 ```solidity:no-line-numbers
 function claimReward(address[] _assets, address _reward, uint256 _amount, address _recipient) external
@@ -245,7 +245,7 @@ Supplies `_amount` of ERC-20 `_token` to Aave V3
 
 **Dev notes:** \
 Sets allowance for `aavePool` to `_amount` via `forceApprove`, supplies to Aave V3,
-     and delegates balance-increase verification and stateless rounding reconciliation to `_recordPrincipalSupplied`.
+and delegates balance-increase verification and stateless rounding reconciliation to `_recordPrincipalSupplied`.
 
 ```solidity:no-line-numbers
 function _supply(address _token, uint256 _amount) internal
@@ -264,9 +264,9 @@ Withdraws up to `_amount` of ERC-20 `_token` from Aave V3 directly to `_recipien
 
 **Dev notes:** \
 Clamps `_amount` to the adapter's `aToken` balance (`available`) if Aave's scaled-balance
-     (`rayMul`/`rayDiv`) rounding leaves `available` slightly below `_amount`, preventing dust
-     rounding from reverting redemptions. Falls back to `type(uint256).max` when withdrawing
-     principal to `portfolioMain` with no unharvested yield above `principalStaked[_token] + 1`.
+(`rayMul`/`rayDiv`) rounding leaves `available` slightly below `_amount`, preventing dust
+rounding from reverting redemptions. Falls back to `type(uint256).max` when withdrawing
+principal to `portfolioMain` with no unharvested yield above `principalStaked[_token] + 1`.
 
 ```solidity:no-line-numbers
 function _withdraw(address _token, uint256 _amount, address _recipient) internal returns (uint256 withdrawn)

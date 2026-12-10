@@ -11,11 +11,11 @@ ERC-20 yield adapter integrating Dexalot PortfolioMain with Aave V4 Spoke/Hub ma
 **Dev notes:** \
 Design rationale — ERC-20 only & Spoke/Reserve routing:
 - Like `AaveAdapter` (V3), on chains with `nativeDepositsRestricted == true` (e.g., Arbitrum One, Base),
-  incoming native ETH deposits are wrapped into `WETH` inside `PortfolioMain.depositNative` and
-  unwrapped only on withdrawal when `Options.UNWRAP` is requested. `AaveV4Adapter` operates exclusively
-  on ERC-20 reserves (`WETH`, `USDC`, `USDT`, etc.).
+incoming native ETH deposits are wrapped into `WETH` inside `PortfolioMain.depositNative` and
+unwrapped only on withdrawal when `Options.UNWRAP` is requested. `AaveV4Adapter` operates exclusively
+on ERC-20 reserves (`WETH`, `USDC`, `USDT`, etc.).
 - In Aave V4, positions are non-tokenized (tracked inside the `Spoke` by `(reserveId, user)` rather than
-  rebasing ERC-20 `aToken` contracts), and liquidity sits centrally in each reserve's `Hub`.
+rebasing ERC-20 `aToken` contracts), and liquidity sits centrally in each reserve's `Hub`.
 - Core Aave V4 Spoke/Hub interactions are shared via `AaveV4Logic` with `AvalancheYieldAdapter`.
 
 ## Struct Types
@@ -135,9 +135,9 @@ Updates the default Aave V4 Spoke contract address
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Reverts on `address(0)`.
-     OPERATIONAL NOTE: Updating `defaultSpoke` does NOT alter already-configured `tokenMarkets[token]`
-     entries, which store their explicit `spoke` address. To migrate an existing token to the new
-     `defaultSpoke`, first `harvestYield`, unwind `principalStaked` to `0`, and then call `setSupportedToken(token, true)`.
+OPERATIONAL NOTE: Updating `defaultSpoke` does NOT alter already-configured `tokenMarkets[token]`
+entries, which store their explicit `spoke` address. To migrate an existing token to the new
+`defaultSpoke`, first `harvestYield`, unwind `principalStaked` to `0`, and then call `setSupportedToken(token, true)`.
 
 ```solidity:no-line-numbers
 function setDefaultSpoke(address _defaultSpoke) external
@@ -155,14 +155,14 @@ Enables or disables Aave V4 staking support for `_underlyingToken` on a specific
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`.
-     OPERATIONAL RUNBOOK — Disabling or Migrating an Aave V4 Market:
-     1. Set `PortfolioMain.setYieldStakeBps(symbol, 0)` so idle funds are not re-staked.
-     2. Unwind principal via `withdrawPrincipalToPortfolio(_underlyingToken)` and call `harvestYield(symbol)`
-        BEFORE disabling or re-pointing `(spoke, reserveId)`—because Aave V4 positions are non-tokenized
-        inside the Spoke, deleting or re-pointing `tokenMarkets[_underlyingToken]` zeroes `getTotalUnderlying`
-        for the old reserve and strands any unharvested yield unless re-pointed back.
-     Intentionally gates only on `principalStaked == 0` so external donations or impaired markets cannot
-     block admin unwinds.
+OPERATIONAL RUNBOOK — Disabling or Migrating an Aave V4 Market:
+1. Set `PortfolioMain.setYieldStakeBps(symbol, 0)` so idle funds are not re-staked.
+2. Unwind principal via `withdrawPrincipalToPortfolio(_underlyingToken)` and call `harvestYield(symbol)`
+BEFORE disabling or re-pointing `(spoke, reserveId)`—because Aave V4 positions are non-tokenized
+inside the Spoke, deleting or re-pointing `tokenMarkets[_underlyingToken]` zeroes `getTotalUnderlying`
+for the old reserve and strands any unharvested yield unless re-pointed back.
+Intentionally gates only on `principalStaked == 0` so external donations or impaired markets cannot
+block admin unwinds.
 
 ```solidity:no-line-numbers
 function setSupportedMarket(address _underlyingToken, address _spoke, uint256 _reserveId, bool _enabled) external
@@ -183,14 +183,14 @@ Convenience helper to enable/disable `_underlyingToken` on `defaultSpoke` by loo
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`.
-     OPERATIONAL RUNBOOK — Disabling or Migrating an Aave V4 Market:
-     1. Set `PortfolioMain.setYieldStakeBps(symbol, 0)` so idle funds are not re-staked.
-     2. Unwind principal via `withdrawPrincipalToPortfolio(_underlyingToken)` and call `harvestYield(symbol)`
-        BEFORE disabling or re-pointing `(spoke, reserveId)`—because Aave V4 positions are non-tokenized
-        inside the Spoke, deleting or re-pointing `tokenMarkets[_underlyingToken]` zeroes `getTotalUnderlying`
-        for the old reserve and strands any unharvested yield unless re-pointed back.
-     Intentionally gates only on `principalStaked == 0` so external donations or impaired markets cannot
-     block admin unwinds.
+OPERATIONAL RUNBOOK — Disabling or Migrating an Aave V4 Market:
+1. Set `PortfolioMain.setYieldStakeBps(symbol, 0)` so idle funds are not re-staked.
+2. Unwind principal via `withdrawPrincipalToPortfolio(_underlyingToken)` and call `harvestYield(symbol)`
+BEFORE disabling or re-pointing `(spoke, reserveId)`—because Aave V4 positions are non-tokenized
+inside the Spoke, deleting or re-pointing `tokenMarkets[_underlyingToken]` zeroes `getTotalUnderlying`
+for the old reserve and strands any unharvested yield unless re-pointed back.
+Intentionally gates only on `principalStaked == 0` so external donations or impaired markets cannot
+block admin unwinds.
 
 ```solidity:no-line-numbers
 function setSupportedToken(address _underlyingToken, bool _enabled) external

@@ -1,4 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { sidebar } from "vuepress-theme-hope";
+
+const getRootContracts = (): string[] => {
+  // Adjust relative path if en.ts is not in src/.vuepress/sidebar/
+const contractsDir = path.resolve(process.cwd(), "docs/en/contracts");
+  return fs
+    .readdirSync(contractsDir)
+    .filter((file) => file.endsWith(".md") && file !== "README.md" && file !== "Errors.md")
+    .map((file) => file.replace(/\.md$/, ""))
+    .sort();
+};
 
 export const enSidebarConfig = sidebar({
   "/": [
@@ -14,7 +26,7 @@ export const enSidebarConfig = sidebar({
           icon: "wallet",
           link: "omnivaults/"
         },
-                {
+        {
           text: "Yield Vaults",
           icon: "wallet",
           link: "yieldvaults/"
@@ -39,7 +51,7 @@ export const enSidebarConfig = sidebar({
           icon: "book-open",
           link: "layerzero/"
         },
-                {
+        {
           text: "Asset Balance Snapshot",
           icon: "book-open",
           link: "abs/"
@@ -125,7 +137,7 @@ export const enSidebarConfig = sidebar({
       link: "/en/TradingFeeDiscounts",
     },
 
-    {
+{
       text: "Smart Contracts",
       icon: "code",
       collapsible: true,
@@ -136,125 +148,55 @@ export const enSidebarConfig = sidebar({
           text: "Main Contracts",
           icon: "file-code",
           collapsible: true,
-          children: [
-            "Exchange",
-            "ExchangeMain",
-            "ExchangeSub",
-            "DelayedTransfers",
-            "Portfolio",
-            "PortfolioMain",
-            "PortfolioSub",
-            "PortfolioSubHelper",
-            "OrderBooks",
-            "TradePairs",
-            "PortfolioBridgeMain",
-            "PortfolioBridgeSub",
-            "InventoryManager",
-            "DelayedTransfers",
-            "PortfolioMinter",
-            "GasStation",
-            "DexalotRFQ",
-            "DexalotRouter",
-            "BannedAccounts"
-          ],
+          children: getRootContracts(),
         },
-
-
         {
           text: "OmniVaults",
           icon: "file-code",
           prefix: "vaults/",
+          link: "vaults/",
           collapsible: true,
-          children: [
-            "OmniVaultCreator",
-            "OmniVaultExecutor",
-            "OmniVaultExecutorSub",
-            "OmniVaultManager",
-            "OmniVaultShare"
-          ],
+          children: "structure",
         },
-
         {
           text: "Yield Adapters",
           icon: "file-code",
           prefix: "yieldAdapters/",
+          link: "yieldAdapters/",
           collapsible: true,
-          children: [
-            "AaveAdapter",
-            "AaveV4Adapter",
-            "AvalancheYieldAdapter",
-            "BaseYieldAdapter"
-          ],
+          children: "structure",
         },
-
         {
           text: "Libraries",
           icon: "file-code",
           prefix: "library/",
+          link: "library/",
           collapsible: true,
-          children: [
-            "AaveV4Logic",
-            "Bytes32LinkedListLibrary",
-            "DexalotErrors",
-            "InventoryFeeCalculatorLibrary",
-            "PortfolioBridgeErrors",
-            "PortfolioErrors",
-            "RBTLibrary",
-            "UtilsLibrary",
-            "YieldErrors"
-          ],
+          children: "structure",
         },
-
         {
           text: "Interfaces",
           icon: "file-code",
           prefix: "interfaces/",
+          link: "interfaces/",
           collapsible: true,
-          children: [
-            "IPortfolio",
-            "IPortfolioMain",
-            "IPortfolioSub",
-            "IPortfolioSubHelper",
-            "ITradePairs",
-            "IPortfolioBridge",
-            "IPortfolioBridgeSub",
-            "IInventoryManager",
-            "IDelayedTransfers",
-            "IPortfolioMinter",
-            "IGasStation",
-            "IBannedAccounts",
-            "INativeMinter",
-            "IAaveRewardsController",
-            "IAaveV3Pool",
-            "IAaveV4Hub",
-            "IAaveV4Spoke",
-            "IPoolAddressesProvider",
-            "IYieldAdapter"
-          ],
+          children: "structure",
         },
-
         {
           text: "Bridge Apps",
           icon: "file-code",
           prefix: "bridgeApps/",
+          link: "bridgeApps/",
           collapsible: true,
-          children: [
-            "DefaultBridgeApp",
-            "ICMApp",
-            "LzV2App"
-          ],
+          children: "structure",
         },
-
-
-
         {
           text: "Error Codes",
           icon: "file-code",
-          link: "Errors"
+          link: "Errors",
         },
-
-      ]  // children under Smart Contracts end
-    },  // Smart Contracts end
+      ],
+    },
 
     {
       text: "Trading API",
@@ -300,8 +242,8 @@ export const enSidebarConfig = sidebar({
           icon: "file",
           link: "TermsAndConditions"
         }
-      ],  // children under Legal end
-    },  // Legal end
+      ],
+    },
 
     {
       text: "Contact",

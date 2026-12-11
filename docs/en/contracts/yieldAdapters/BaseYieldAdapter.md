@@ -34,7 +34,7 @@ can match the native/wrapped model of their host chain's `PortfolioMain`:
 (`nativeDepositsRestricted == false`) and BENQI's `qiAVAX` market operates directly on
 native AVAX, avoiding unnecessary wrap/unwrap overhead on every stake and unstake
 (while optional Aave V4 native routing auto-wraps via `WAVAX`).
-2. Arbitrum One, Base & other chains (`AaveAdapter`, `AaveV4Adapter`): `PortfolioMain` restricts
+2. Arbitrum One, Base & other chains (`AaveYieldAdapter`): `PortfolioMain` restricts
 raw native ETH deposits (`nativeDepositsRestricted == true`), wrapping incoming ETH into `WETH`
 upon deposit and unwrapping on withdrawal only when `Options.UNWRAP` is requested. Accordingly,
 these adapters operate exclusively on ERC-20 tokens (`WETH`, `USDT`, `USDC`, etc.).
@@ -159,6 +159,14 @@ Restricts function execution strictly to the configured `portfolioMain` contract
 modifier onlyPortfolioMain()
 ```
 
+#### onlyAdmin
+
+Restricts function execution to accounts holding `DEFAULT_ADMIN_ROLE`
+
+```solidity:no-line-numbers
+modifier onlyAdmin()
+```
+
 #### onlyAdminOrKeeper
 
 Restricts function execution to accounts holding `DEFAULT_ADMIN_ROLE` or `KEEPER_ROLE`
@@ -218,7 +226,7 @@ function getAccruedYield(address _token) public returns (uint256)
 Whether this adapter natively stakes `address(0)` without wrapping
 
 **Dev notes:** \
-False by default (ERC-20-only adapters like `AaveAdapter` and `AaveV4Adapter`).
+False by default (ERC-20-only adapters like `AaveYieldAdapter`).
 Override to `true` in native-capable adapters (`AvalancheYieldAdapter`).
 
 ```solidity:no-line-numbers
@@ -691,6 +699,67 @@ function _recordPrincipalSupplied(address _token, uint256 _amount, uint256 _cred
 | _amount | uint256 | Nominal underlying amount supplied |
 | _credited | uint256 | Actual underlying position increase (`postUnderlying - preUnderlying`) |
 
+#### _checkPortfolioMain
+
+**Dev notes:** \
+Shared modifier guard reverting with `UnauthorizedCaller` unless `msg.sender == portfolioMain`
+
+```solidity:no-line-numbers
+function _checkPortfolioMain() internal view
+```
+
+#### _checkAdminOrKeeper
+
+**Dev notes:** \
+Shared modifier guard reverting unless `msg.sender` holds `DEFAULT_ADMIN_ROLE` or `KEEPER_ROLE`
+
+```solidity:no-line-numbers
+function _checkAdminOrKeeper() internal view
+```
+
+#### _revertInvalidMarket
+
+**Dev notes:** \
+Shared revert helper for `YieldErrors.InvalidMarketConfiguration()` to deduplicate bytecode across adapters
+
+```solidity:no-line-numbers
+function _revertInvalidMarket() internal pure
+```
+
+#### _forceApprove
+
+**Dev notes:** \
+Shared `SafeERC20.forceApprove` wrapper to avoid inlining SafeERC20 approval bytecode at every call site
+
+```solidity:no-line-numbers
+function _forceApprove(address _token, address _spender, uint256 _amount) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _token | address | ERC-20 token address |
+| _spender | address | Spender address receiving allowance |
+| _amount | uint256 | Exact allowance amount to set |
+
+#### _safeTransfer
+
+**Dev notes:** \
+Shared `SafeERC20.safeTransfer` wrapper to avoid inlining SafeERC20 transfer bytecode at every call site
+
+```solidity:no-line-numbers
+function _safeTransfer(address _token, address _to, uint256 _amount) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _token | address | ERC-20 token address |
+| _to | address | Recipient address |
+| _amount | uint256 | Amount of tokens to transfer |
+
 #### _sendNative
 
 Transfers native gas tokens safely using a low-level call
@@ -786,25 +855,19 @@ function _withdraw(address _token, uint256 _amount, address _recipient) internal
 
 #### _isProtocolShare
 
-Whether `_token` is a protocol receipt/share token (e.g., `aToken` or `qiToken`)
+Whether the given token is a protocol receipt/share token (e.g., `aToken` or `qiToken`)
 representing staked user principal
 
 **Dev notes:** \
 Overridden in subclasses so `sweepToken` cannot extract staked principal shares
 
 ```solidity:no-line-numbers
-function _isProtocolShare(address _token) internal view virtual returns (bool)
+function _isProtocolShare(address) internal view virtual returns (bool)
 ```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _token | address | Token address to check |
 
 ##### Return values
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bool | bool True if `_token` is a protected protocol share token |
+| [0] | bool | bool True if the token is a protected protocol share token |
 

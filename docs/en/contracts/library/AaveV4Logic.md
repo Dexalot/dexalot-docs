@@ -10,9 +10,9 @@ Shared internal library for Aave V4 Spoke/Hub reserve validation, liquidity quer
 supply, and withdrawal with rounding-dust fallback.
 
 **Dev notes:** \
-All functions are `internal`, so Solidity inlines them directly into `AaveV4Adapter` and
-`AvalancheYieldAdapter` with zero delegatecall/external-call overhead while maintaining a
-single source of truth for Aave V4 protocol interactions.
+All functions are `internal`, so Solidity only emits bytecode for the functions referenced
+by each concrete adapter (`AaveYieldAdapter`, `AvalancheYieldAdapter`) with zero
+delegatecall/external-call overhead while maintaining a single source of truth for Aave V4 interactions.
 
 ## Variables
 
@@ -110,12 +110,15 @@ function findReserveId(address _spoke, address _expectedUnderlying) internal vie
 | ---- | ---- | ----------- |
 | reserveId | uint256 | Matching active reserve ID |
 
-#### supply
+#### supplyApproved
 
-Supplies `_amount` of ERC-20 `_supplyAsset` to `(_spoke, _reserveId)` on behalf of `address(this)`
+Supplies pre-approved `_amount` to `(_spoke, _reserveId)` on behalf of `address(this)`
+
+**Dev notes:** \
+Used by adapters that set allowance via `BaseYieldAdapter._forceApprove` to avoid duplicating `SafeERC20` bytecode
 
 ```solidity:no-line-numbers
-function supply(address _spoke, uint256 _reserveId, address _supplyAsset, uint256 _amount) internal returns (uint256 credited)
+function supplyApproved(address _spoke, uint256 _reserveId, uint256 _amount) internal returns (uint256 credited)
 ```
 
 ##### Arguments
@@ -124,8 +127,7 @@ function supply(address _spoke, uint256 _reserveId, address _supplyAsset, uint25
 | ---- | ---- | ----------- |
 | _spoke | address | Aave V4 Spoke contract address |
 | _reserveId | uint256 | Reserve ID within `_spoke` |
-| _supplyAsset | address | ERC-20 token address being supplied (e.g., `USDC`, `WETH`, or `WAVAX`) |
-| _amount | uint256 | Nominal amount to supply |
+| _amount | uint256 | Nominal amount to supply (must already be approved to `_spoke`) |
 
 ##### Return values
 
@@ -133,17 +135,17 @@ function supply(address _spoke, uint256 _reserveId, address _supplyAsset, uint25
 | ---- | ---- | ----------- |
 | credited | uint256 | Actual increase in `getUserSuppliedAssets` credited by the Spoke |
 
-#### withdraw
+#### withdrawCap
 
 Withdraws up to `_amount` of `_reserveAsset` from `(_spoke, _reserveId)` to `address(this)`
 
 **Dev notes:** \
-If a finite withdrawal reverts due to share-burn rounding while `_allowMaxFallback` is true and
-`available <= _principalStaked + 1`, falls back to `type(uint256).max` to redeem the exact
-remaining share balance. Measures actual ERC-20 balance delta received by `address(this)`.
+If a finite withdrawal reverts due to share-burn ceil rounding while `_maxFallbackCap != 0`,
+`available <= _maxFallbackCap`, and Hub liquidity covers `available`, falls back to `type(uint256).max`
+to redeem the exact remaining share balance. Measures actual ERC-20 balance delta received by `address(this)`.
 
 ```solidity:no-line-numbers
-function withdraw(address _spoke, uint256 _reserveId, address _reserveAsset, uint256 _amount, uint256 _principalStaked, bool _allowMaxFallback) internal returns (uint256 withdrawn)
+function withdrawCap(address _spoke, uint256 _reserveId, address _reserveAsset, uint256 _amount, uint256 _maxFallbackCap) internal returns (uint256 withdrawn)
 ```
 
 ##### Arguments
@@ -154,8 +156,7 @@ function withdraw(address _spoke, uint256 _reserveId, address _reserveAsset, uin
 | _reserveId | uint256 | Reserve ID within `_spoke` |
 | _reserveAsset | address | ERC-20 token address returned by the Spoke/Hub |
 | _amount | uint256 | Requested underlying amount to withdraw |
-| _principalStaked | uint256 | Adapter's tracked `principalStaked` for the token |
-| _allowMaxFallback | bool | True when withdrawing principal back to `portfolioMain` |
+| _maxFallbackCap | uint256 | `principalStaked + 1` when withdrawing principal to `portfolioMain`, or `0` to disable max-fallback |
 
 ##### Return values
 

@@ -6,45 +6,24 @@ headerDepth: 4
 
 **AvalancheYieldAdapter**
 
-Per-token yield router integrating Dexalot PortfolioMain on Avalanche C-Chain (43114)
-with both BENQI (`qiToken` / `qiAVAX`) and Aave V4 (`Spoke` / `Hub`) lending markets.
+Tri-venue per-token yield router integrating Dexalot PortfolioMain on Avalanche C-Chain (43114)
+with BENQI (`qiToken` / `qiAVAX`), Aave V3 (`Pool` / `aToken`), and Aave V4 (`Spoke` / `Hub`).
 
 **Dev notes:** \
-Shares all Aave V4 Spoke/Hub reserve validation, liquidity, supply, and withdrawal logic
-with `AaveV4Adapter` via the internal `AaveV4Logic` library (zero extra runtime hop).
+Inherits all Aave V3 and Aave V4 reserve validation, liquidity queries, supply/withdraw flows, and
+Aave V3 incentive claiming (`claimAndSweepRewards`, `claimReward`) from `AaveYieldAdapter` via internal
+libraries (`AaveV3Logic` + `AaveV4Logic`, zero extra runtime hop), while adding:
+- Direct native `AVAX` (`address(0)`) staking into BENQI `qiAVAX` with zero wrap/unwrap overhead.
+- Optional native `AVAX` (`address(0)`) `<->` `WAVAX` auto-wrapping when native `AVAX` is routed to
+either Aave V3 (`aAvaWAVAX`) or Aave V4 (`Spoke` / `Hub`), with strict alias protection so `AVAX` and
+`WAVAX` can never share the same underlying Aave V3 or Aave V4 position simultaneously.
+- BENQI `qiToken` ERC-20 markets and targeted `Comptroller` `QI` + `AVAX` liquidity-mining reward sweeps.
 
 Avalanche C-Chain (43114) Reference Addresses:
+- Aave V3 PoolAddressesProvider:  0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb
 - BENQI Comptroller (Unitroller): 0x486Af39519B4Dc9a7fCcd318217352830E8AD9b4
 - QI Reward Token:                0x8729438EB15e2C8B576fCc6AeCdA6A148776C0F5
 - WAVAX:                          0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7
-
-## Struct Types
-
-### RouteConfig
-
-Per-token yield routing configuration
-
-```solidity
-struct RouteConfig {
-  enum AvalancheYieldAdapter.Venue venue;
-  address target;
-  uint256 reserveId;
-}
-```
-
-## Enum Types
-
-### Venue
-
-Supported lending venues on Avalanche C-Chain
-
-```solidity
-enum Venue {
-  NONE,
-  BENQI,
-  AAVE_V4
-}
-```
 
 ## Variables
 
@@ -52,13 +31,10 @@ enum Venue {
 
 | Name | Type |
 | --- | --- |
-| VERSION | bytes32 |
 | comptroller | contract IBenqiComptroller |
-| defaultAaveV4Spoke | contract IAaveV4Spoke |
 | isQiToken | mapping(address &#x3D;&gt; bool) |
 | supportedQiTokens | address[] |
-| tokenRoutes | mapping(address &#x3D;&gt; struct AvalancheYieldAdapter.RouteConfig) |
-| wavax | contract IWAVAX |
+| wavax | contract IWrappedToken |
 
 ### Private
 
@@ -67,22 +43,6 @@ enum Venue {
 | __gap | uint256[50] |
 
 ## Events
-
-### TokenRouteUpdated
-
-Emitted when a token's yield venue, target contract, or Aave V4 reserveId is updated or disabled
-
-```solidity:no-line-numbers
-event TokenRouteUpdated(address underlyingToken, enum AvalancheYieldAdapter.Venue venue, address target, uint256 reserveId)
-```
-
-### DefaultAaveV4SpokeUpdated
-
-Emitted when the default Aave V4 Spoke address is updated
-
-```solidity:no-line-numbers
-event DefaultAaveV4SpokeUpdated(address newDefaultSpoke)
-```
 
 ### WavaxUpdated
 
@@ -109,26 +69,6 @@ function supportsNative() public pure returns (bool)
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | [0] | bool | bool Always `true` for AvalancheYieldAdapter |
-
-#### isTokenSupported
-
-Checks whether a yield route (`BENQI` or `AAVE_V4`) is configured for `_token`
-
-```solidity:no-line-numbers
-function isTokenSupported(address _token) public view returns (bool)
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _token | address | Underlying ERC-20 address, or `address(0)` for native AVAX |
-
-##### Return values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| [0] | bool | bool True if `_token` has an active route |
 
 #### getTotalUnderlying
 
@@ -172,32 +112,16 @@ function getAvailableLiquidity(address _token) public view returns (uint256)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | uint256 | uint256 Available liquid underlying tokens in the configured venue (0 if unsupported) |
+| [0] | uint256 | uint256 Available liquid underlying tokens in the configured venue (0 if unsupported or paused) |
 
 ### External
-
-#### initialize
-
-Initializes the AvalancheYieldAdapter proxy
-
-```solidity:no-line-numbers
-function initialize(address _portfolioMain, address _defaultAaveV4Spoke, address _wavax) external
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _portfolioMain | address | Address of PortfolioMain on Avalanche C-Chain |
-| _defaultAaveV4Spoke | address | Optional default Aave V4 Spoke contract (`address(0)` if configured later) |
-| _wavax | address | Optional WAVAX contract (`address(0)` if native AVAX will only use BENQI) |
 
 #### setComptroller
 
 Updates the BENQI Comptroller contract used to claim QI and AVAX liquidity mining rewards
 
 **Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Setting `address(0)` disables reward claiming.
+Only callable by `DEFAULT_ADMIN_ROLE`. Setting `address(0)` disables BENQI reward claiming.
 
 ```solidity:no-line-numbers
 function setComptroller(address _comptroller) external
@@ -207,36 +131,22 @@ function setComptroller(address _comptroller) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _comptroller | address | Address of the BENQI Unitroller/Comptroller contract |
-
-#### setDefaultAaveV4Spoke
-
-Updates the default Aave V4 Spoke contract used by `setAaveV4Token` and `setAaveV4Market`
-
-**Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Reverts on `address(0)`.
-
-```solidity:no-line-numbers
-function setDefaultAaveV4Spoke(address _defaultAaveV4Spoke) external
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _defaultAaveV4Spoke | address | Address of the default Aave V4 Spoke contract |
+| _comptroller | address | Address of the BENQI Unitroller/Comptroller contract (`address(0)` to disable) |
 
 #### setWavax
 
-Updates the `WAVAX` contract address used when native `AVAX` (`address(0)`) is routed to Aave V4
+Updates the `WAVAX` contract address used when native `AVAX` (`address(0)`) is routed to Aave V3 or Aave V4
 
 **Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`.
-OPERATIONAL RUNBOOK: NEVER clear (`address(0)`) or change `wavax` while native `AVAX` (`address(0)`)
-is routed to `Venue.AAVE_V4` (`tokenRoutes[address(0)].venue == Venue.AAVE_V4`), especially when
-`principalStaked[address(0)] > 0`—doing so causes `_withdrawAaveV4` / `onWithdraw` to revert because
-`wavax` is required to redeem from the Spoke and unwrap back to native AVAX. Always unwind, harvest,
-and `disableTokenRoute(address(0))` (or switch to `Venue.BENQI`) before modifying `wavax`.
+Only callable by `DEFAULT_ADMIN_ROLE`. Enforces on-chain that native `AVAX` (`address(0)`) is NOT currently
+routed to `Venue.AAVE_V3` or `Venue.AAVE_V4`.
+
+OPERATIONAL RUNBOOK: NEVER clear (`address(0)`) or change `wavax` while native `AVAX` (`address(0)`) is
+routed to `Venue.AAVE_V3` or `Venue.AAVE_V4`, especially when `principalStaked[address(0)] > 0`—`wavax` is
+required to redeem from the Pool/Spoke and unwrap back to native AVAX, and changing it mid-route could break
+`onWithdraw` or alias checks. Always run `PortfolioMain.setYieldStakeBps(AVAX, 0)`, `harvestYield(AVAX)`,
+`withdrawPrincipalToPortfolio(address(0))`, and `disableTokenRoute(address(0))` (or switch to `Venue.BENQI`)
+before modifying `wavax`.
 
 ```solidity:no-line-numbers
 function setWavax(address _wavax) external
@@ -246,18 +156,21 @@ function setWavax(address _wavax) external
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _wavax | address | Address of the WAVAX contract (`address(0)` if native AVAX will not use Aave V4) |
+| _wavax | address | Address of the WAVAX contract (`address(0)` if native AVAX will only use BENQI) |
 
 #### setBenqiMarket
 
 Routes `_underlyingToken` to a BENQI `qiToken` market (`qiAVAX` for `address(0)`)
 
 **Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Switching away from an existing route requires
-`principalStaked[_underlyingToken] == 0`.
-Operational sequence when migrating an existing route: always run `harvestYield` before
-`withdrawPrincipalToPortfolio` -> `setBenqiMarket` so residual yield is not stranded in
-an old/frozen Aave V4 reserve.
+Only callable by `DEFAULT_ADMIN_ROLE`. Validates `IQiToken(_qiToken).underlying() == _underlyingToken`
+for ERC-20 markets. Switching away from an existing route requires `principalStaked[_underlyingToken] == 0`.
+
+OPERATIONAL RUNBOOK — Migrating an Existing Route to BENQI:
+1. Call `PortfolioMain.setYieldStakeBps(symbol, 0)` so idle funds are not re-staked.
+2. Always run `harvestYield(symbol)` (and `claimAndSweepRewards` if migrating away from Aave V3) BEFORE
+`withdrawPrincipalToPortfolio(_underlyingToken)` -> `setBenqiMarket` so residual yield is not stranded in
+an outgoing Aave V3 or non-tokenized Aave V4 reserve.
 
 ```solidity:no-line-numbers
 function setBenqiMarket(address _underlyingToken, address _qiToken) external
@@ -270,75 +183,6 @@ function setBenqiMarket(address _underlyingToken, address _qiToken) external
 | _underlyingToken | address | Underlying ERC-20 address, or `address(0)` for native AVAX |
 | _qiToken | address | Address of the corresponding BENQI `qiToken` market |
 
-#### setAaveV4Market
-
-Routes `_underlyingToken` to an explicit Aave V4 `(_spoke, _reserveId)` market
-
-**Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Uses `defaultAaveV4Spoke` if `_spoke == address(0)`.
-Validates the reserve asset and rejects aliasing native `AVAX` (`address(0)`) and `WAVAX`
-onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
-requires `principalStaked[_underlyingToken] == 0`.
-Operational sequence when migrating an existing route: always run `harvestYield` before
-`withdrawPrincipalToPortfolio` -> `setAaveV4Market` so residual yield is not stranded in
-an old/frozen reserve.
-
-```solidity:no-line-numbers
-function setAaveV4Market(address _underlyingToken, address _spoke, uint256 _reserveId) external
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _underlyingToken | address | Underlying ERC-20 address, or `address(0)` for native AVAX (auto-wrapped via `wavax`) |
-| _spoke | address | Target Aave V4 Spoke address (`address(0)` to use `defaultAaveV4Spoke`) |
-| _reserveId | uint256 | Reserve ID on the target Aave V4 Spoke |
-
-#### setAaveV4Token
-
-Convenience helper to route `_underlyingToken` to `defaultAaveV4Spoke` by looking up its `reserveId`
-
-**Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Rejects aliasing native `AVAX` (`address(0)`) and `WAVAX`
-onto the same Aave V4 `(spoke, reserveId)` position. Switching away from an existing route
-requires `principalStaked[_underlyingToken] == 0`.
-Operational sequence when migrating an existing route: always run `harvestYield` before
-`withdrawPrincipalToPortfolio` -> `setAaveV4Token` so residual yield is not stranded in
-an old/frozen reserve.
-
-```solidity:no-line-numbers
-function setAaveV4Token(address _underlyingToken) external
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _underlyingToken | address | Underlying ERC-20 address, or `address(0)` for native AVAX (auto-wrapped via `wavax`) |
-
-#### disableTokenRoute
-
-Disables the active yield route for `_underlyingToken` once `principalStaked` is zero
-
-**Dev notes:** \
-Only callable by `DEFAULT_ADMIN_ROLE`. Intentionally checks only `principalStaked[_underlyingToken] == 0`
-(not external protocol balances) so third-party dust donations or impaired/paused markets can never DoS
-route disablement.
-Operational sequence: always run `harvestYield` before `withdrawPrincipalToPortfolio` ->
-`disableTokenRoute` to avoid stranding accrued yield in a non-tokenized Aave V4 reserve that may later
-be frozen.
-
-```solidity:no-line-numbers
-function disableTokenRoute(address _underlyingToken) external
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _underlyingToken | address | Underlying ERC-20 address, or `address(0)` for native AVAX |
-
 #### claimAndSweepBenqiRewards
 
 Claims accrued BENQI liquidity mining rewards (QI and AVAX) from `comptroller`
@@ -346,11 +190,12 @@ and sweeps them to `_recipient`
 
 **Dev notes:** \
 Only callable by `DEFAULT_ADMIN_ROLE`. Rejects sweeping any actively routed underlying
-ERC-20 token or `qiToken` share contract as `_qiRewardToken`.
+ERC-20 token or protected protocol share token (`aToken` / `qiToken`) as `_qiRewardToken`.
+
 OPERATIONAL RUNBOOK: Call `claimAndSweepBenqiRewards` BEFORE disabling or switching a BENQI route
-(`disableTokenRoute` / `setAaveV4Market` / `setAaveV4Token`) so `supportedQiTokens` still includes
-the market for targeted gas-bounded `claimReward(..., supportedQiTokens)` calls rather than falling
-back to Comptroller's global all-markets scan.
+(`disableTokenRoute` / `setAaveV3Token` / `setAaveV4Market` / `setAaveV4Token`) so `supportedQiTokens`
+still includes the market for targeted gas-bounded `claimReward(..., supportedQiTokens)` calls rather
+than falling back to Comptroller's global all-markets scan.
 
 ```solidity:no-line-numbers
 function claimAndSweepBenqiRewards(address _qiRewardToken, address _recipient) external
@@ -367,10 +212,11 @@ function claimAndSweepBenqiRewards(address _qiRewardToken, address _recipient) e
 
 #### _isProtocolShare
 
-Returns whether `_token` is an active BENQI `qiToken` share contract
+Returns whether `_token` is an active Aave V3 `aToken` or BENQI `qiToken` share contract
 
 **Dev notes:** \
-Prevents `BaseYieldAdapter.sweepToken` from extracting staked BENQI shares
+Prevents `BaseYieldAdapter.sweepToken` and `claimAndSweepBenqiRewards` from extracting staked
+Aave V3 `aToken` or BENQI `qiToken` shares.
 
 ```solidity:no-line-numbers
 function _isProtocolShare(address _token) internal view returns (bool)
@@ -386,11 +232,11 @@ function _isProtocolShare(address _token) internal view returns (bool)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bool | bool True if `_token` is a tracked `qiToken` |
+| [0] | bool | bool True if `_token` is a tracked `aToken` or `qiToken` |
 
 #### _supply
 
-Routes a supply of `_amount` of `_token` to its configured venue (`BENQI` or `AAVE_V4`)
+Routes a supply of `_amount` of `_token` to its configured venue (`BENQI`, `AAVE_V3`, or `AAVE_V4`)
 
 ```solidity:no-line-numbers
 function _supply(address _token, uint256 _amount) internal
@@ -405,7 +251,7 @@ function _supply(address _token, uint256 _amount) internal
 
 #### _withdraw
 
-Routes a withdrawal of `_amount` of `_token` from its configured venue (`BENQI` or `AAVE_V4`)
+Routes a withdrawal of `_amount` of `_token` from its configured venue (`BENQI`, `AAVE_V3`, or `AAVE_V4`)
 
 ```solidity:no-line-numbers
 function _withdraw(address _token, uint256 _amount, address _recipient) internal returns (uint256 withdrawn)
@@ -425,9 +271,130 @@ function _withdraw(address _token, uint256 _amount, address _recipient) internal
 | ---- | ---- | ----------- |
 | withdrawn | uint256 | Actual underlying amount redeemed |
 
+#### _registerRouteShare
+
+**Dev notes:** \
+Registers `qiToken` addresses in `supportedQiTokens` and `isQiToken` when enabling `Venue.BENQI`,
+or delegates to `AaveYieldAdapter` for `Venue.AAVE_V3` `aToken` tracking.
+
+```solidity:no-line-numbers
+function _registerRouteShare(enum AaveYieldAdapter.Venue _venue, address _target) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _venue | enum AaveYieldAdapter.Venue | Configured venue |
+| _target | address | Configured venue target contract |
+
+#### _unregisterRouteShare
+
+**Dev notes:** \
+Removes outgoing `qiToken` addresses from `supportedQiTokens` and `isQiToken` when migrating or
+disabling a `Venue.BENQI` route, or delegates to `AaveYieldAdapter` for `Venue.AAVE_V3`.
+
+```solidity:no-line-numbers
+function _unregisterRouteShare(enum AaveYieldAdapter.Venue _venue, address _target) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _venue | enum AaveYieldAdapter.Venue | Previous venue being replaced or disabled |
+| _target | address | Previous venue target contract |
+
+#### _resolveAaveAsset
+
+**Dev notes:** \
+Maps `address(0)` (native AVAX) to `address(wavax)` for Aave V3 and Aave V4 markets
+(reverts with `InvalidMarketConfiguration` if `wavax` is unset)
+
+```solidity:no-line-numbers
+function _resolveAaveAsset(address _token) internal view returns (address)
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _token | address | Underlying token address (`address(0)` or ERC-20) |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| [0] | address | address ERC-20 reserve asset address used by Aave V3/V4 |
+
+#### _prepareAaveSupplyAsset
+
+**Dev notes:** \
+Auto-wraps native AVAX (`address(0)`) into `WAVAX` before supplying to Aave V3 or Aave V4
+
+```solidity:no-line-numbers
+function _prepareAaveSupplyAsset(address _token, uint256 _amount) internal returns (address)
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _token | address | Underlying token address (`address(0)` or ERC-20) |
+| _amount | uint256 | Amount of native AVAX to wrap when `_token == address(0)` |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| [0] | address | address ERC-20 token address ready to supply to Aave V3/V4 |
+
+#### _deliverAaveProceeds
+
+**Dev notes:** \
+Auto-unwraps `WAVAX` back into native AVAX when `_token == address(0)` and sends to `_recipient`,
+or transfers ERC-20 proceeds when `_recipient != address(this)`
+
+```solidity:no-line-numbers
+function _deliverAaveProceeds(address _token, address _reserveAsset, uint256 _withdrawn, address _recipient) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _token | address | Original underlying token (`address(0)` for native AVAX, or ERC-20) |
+| _reserveAsset | address | ERC-20 reserve asset redeemed from Aave (`WAVAX` when `_token == address(0)`) |
+| _withdrawn | uint256 | Amount redeemed from Aave |
+| _recipient | address | Destination address receiving native AVAX or ERC-20 tokens |
+
+#### _validateNoSharedAssetAlias
+
+**Dev notes:** \
+Prevents native AVAX (`address(0)`) and `WAVAX` from simultaneously sharing the same
+Aave V3 `aToken` or Aave V4 `(spoke, reserveId)` position, which would alias `getTotalUnderlying`
+across separate `principalStaked[address(0)]` and `principalStaked[wavax]` buckets.
+
+```solidity:no-line-numbers
+function _validateNoSharedAssetAlias(address _underlyingToken, enum AaveYieldAdapter.Venue _venue, address _target, uint256 _reserveId) internal view
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _underlyingToken | address | Token being configured (`address(0)` or ERC-20) |
+| _venue | enum AaveYieldAdapter.Venue | Target Aave venue (`AAVE_V3` or `AAVE_V4`) |
+| _target | address | Target Aave V3 `aToken` or Aave V4 `ISpoke` address |
+| _reserveId | uint256 | Target Aave V4 `reserveId` (`0` for `AAVE_V3`) |
+
 #### _supplyBenqi
 
 Supplies `_amount` of `_token` into a BENQI `qiToken` / `qiAVAX` market and reconciles principal
+
+**Dev notes:** \
+Calls `IQiAvax.mint{value: _amount}()` directly for native AVAX (`address(0)`), or approves and mints
+ERC-20 `IQiToken` (reverting with `MintFailed(status)` on non-zero Compound/BENQI error code).
 
 ```solidity:no-line-numbers
 function _supplyBenqi(address _token, address _qiTokenAddr, uint256 _amount) internal
@@ -444,6 +411,11 @@ function _supplyBenqi(address _token, address _qiTokenAddr, uint256 _amount) int
 #### _withdrawBenqi
 
 Redeems up to `_amount` of `_token` from a BENQI `qiToken` / `qiAVAX` market and forwards to `_recipient`
+
+**Dev notes:** \
+Clamps redemption to `balanceOfUnderlying(address(this))`, verifies `redeemUnderlying` returns `0`
+(reverting with `RedeemFailed(status)` otherwise), measures actual balance delta received, and transfers
+native AVAX or ERC-20 proceeds to `_recipient`.
 
 ```solidity:no-line-numbers
 function _withdrawBenqi(address _token, address _qiTokenAddr, uint256 _amount, address _recipient) internal returns (uint256 withdrawn)
@@ -463,85 +435,4 @@ function _withdrawBenqi(address _token, address _qiTokenAddr, uint256 _amount, a
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | withdrawn | uint256 | Actual underlying amount received from BENQI |
-
-#### _supplyAaveV4
-
-Supplies `_amount` of `_token` into an Aave V4 Spoke reserve and reconciles principal
-
-**Dev notes:** \
-Auto-wraps native AVAX (`address(0)`) into `wavax` before supplying to Aave V4
-
-```solidity:no-line-numbers
-function _supplyAaveV4(address _token, address _spokeAddr, uint256 _reserveId, uint256 _amount) internal
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _token | address | Underlying ERC-20 address, or `address(0)` for native AVAX |
-| _spokeAddr | address | Target Aave V4 Spoke address |
-| _reserveId | uint256 | Reserve ID on the target Aave V4 Spoke |
-| _amount | uint256 | Amount of underlying asset to supply |
-
-#### _withdrawAaveV4
-
-Withdraws up to `_amount` of `_token` from an Aave V4 Spoke reserve and forwards to `_recipient`
-
-**Dev notes:** \
-Auto-unwraps `wavax` back into native AVAX when `_token == address(0)`
-
-```solidity:no-line-numbers
-function _withdrawAaveV4(address _token, address _spokeAddr, uint256 _reserveId, uint256 _amount, address _recipient) internal returns (uint256 withdrawn)
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _token | address | Underlying ERC-20 address, or `address(0)` for native AVAX |
-| _spokeAddr | address | Target Aave V4 Spoke address |
-| _reserveId | uint256 | Reserve ID on the target Aave V4 Spoke |
-| _amount | uint256 | Requested underlying amount to withdraw |
-| _recipient | address | Address receiving the redeemed funds |
-
-##### Return values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| withdrawn | uint256 | Actual underlying amount withdrawn from Aave V4 |
-
-#### _validateNoSharedAaveV4Alias
-
-**Dev notes:** \
-Prevents native AVAX (`address(0)`) and `WAVAX` from sharing the same Aave V4
-`(spoke, reserveId)` position, which would alias `getTotalUnderlying` across
-separate `principalStaked` buckets.
-
-```solidity:no-line-numbers
-function _validateNoSharedAaveV4Alias(address _underlyingToken, address _spoke, uint256 _reserveId) internal view
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _underlyingToken | address | Token being configured (`address(0)` or ERC-20) |
-| _spoke | address | Target Aave V4 Spoke address |
-| _reserveId | uint256 | Target Aave V4 reserve ID |
-
-#### _removeSupportedQiToken
-
-**Dev notes:** \
-Swap-and-pop helper to remove a `qiToken` from `supportedQiTokens` when disabled or re-routed
-
-```solidity:no-line-numbers
-function _removeSupportedQiToken(address _qiToken) internal
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _qiToken | address | Address of the `qiToken` to remove from `supportedQiTokens` |
 

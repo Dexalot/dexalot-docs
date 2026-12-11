@@ -2,6 +2,36 @@
 headerDepth: 4
 ---
 
+# IAaveV4Hub
+
+**IAaveV4Hub**
+
+Minimal canonical Aave V4 IHubBase interface for querying available asset liquidity
+
+## Methods
+
+### External
+
+#### getAssetLiquidity
+
+Returns the unborrowed liquid cash currently held by the Hub for `assetId`
+
+```solidity:no-line-numbers
+function getAssetLiquidity(uint256 assetId) external view returns (uint256)
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| assetId | uint256 | Hub asset identifier associated with a Spoke reserve |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| [0] | uint256 | uint256 Available underlying liquidity in the Hub |
+
 # IAaveV4Spoke
 
 **IAaveV4Spoke**
@@ -14,7 +44,7 @@ Minimal canonical Aave V4 ISpoke interface for supply, withdrawal, reserve looku
 
 **Dev notes:** \
 Matches canonical Aave V4 `ISpoke.Reserve` ABI layout (`ReserveFlags` is `uint8` bitmask:
-     bit 0 = paused, bit 1 = frozen, bit 2 = borrowable, bit 3 = liquidatable, bit 4 = receiveSharesEnabled)
+bit 0 = paused, bit 1 = frozen, bit 2 = borrowable, bit 3 = liquidatable, bit 4 = receiveSharesEnabled)
 
 ```solidity
 struct Reserve {

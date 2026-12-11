@@ -4,7 +4,10 @@ import { sidebar } from "vuepress-theme-hope";
 
 const contractsBaseDir = path.resolve(process.cwd(), "docs/en/contracts");
 
-const getContractFiles = (subDir = "", exclude: string[] = []): string[] => {
+const getContractFiles = (
+  subDir = "",
+  exclude: string[] = []
+): { text: string; link: string }[] => {
   const dirPath = subDir ? path.join(contractsBaseDir, subDir) : contractsBaseDir;
   if (!fs.existsSync(dirPath)) {
     throw new Error(`Contracts directory not found: ${dirPath}`);
@@ -13,8 +16,10 @@ const getContractFiles = (subDir = "", exclude: string[] = []): string[] => {
     .readdirSync(dirPath)
     .filter((file) => file.endsWith(".md") && file !== "README.md" && !exclude.includes(file))
     .map((file) => file.replace(/\.md$/, ""))
-    .sort();
+    .sort()
+    .map((name) => ({ text: name, link: name }));
 };
+
 export const enSidebarConfig = sidebar({
   "/": [
     {

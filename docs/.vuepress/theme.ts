@@ -16,7 +16,7 @@ import {
   zhSidebarConfig,
 } from "./sidebar/index.js"
 
-import { sitemapOptions, NODE_ENV  } from "./options.js"
+import { sitemapOptions, NODE_ENV } from "./options.js"
 
 export default hopeTheme({
   logo: "/logos/dexalot_logo.png",
@@ -40,9 +40,14 @@ export default hopeTheme({
       sidebar: enSidebarConfig,
     },
 
+    "/en/": {
+      navbar: enNavbarConfig,
+      sidebar: enSidebarConfig,
+    },
+
     "/es/": {
       navbar: esNavbarConfig,
-      sidebar: esSidebarConfig
+      sidebar: esSidebarConfig,
     },
 
     "/vi/": {

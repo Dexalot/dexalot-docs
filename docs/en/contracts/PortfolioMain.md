@@ -10,22 +10,22 @@ Host-chain custody gateway for deposits into Dexalot L1 and withdrawals back to 
 
 **Dev notes:** \
 Locks user deposits on the host chain (wrapping native gas tokens into `wrappedNative` when
-     `nativeDepositsRestricted` is enabled), forwards cross-chain deposit messages through
-     `portfolioBridge`, and releases funds upon `Tx.WITHDRAW` messages from Dexalot L1.
-     Uses a Keeper-Driven Vault Buffer model when an external `IYieldAdapter` (e.g., BENQI, Aave V3, Aave V4)
-     is configured:
-     - User deposits remain idle in `PortfolioMain` (zero lending-protocol gas or revert surface on deposit)
-       until `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` rebalances toward `yieldStakeBps`.
-     - DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume idle user reserves
-       first (`_quantity <= idle` settles directly from `PortfolioMain` with zero external lending-pool
-       calls, zero `try/catch` gas cushions, and zero low-gas or flash-loan timing vectors) and invoke
-       `yieldAdapter.onWithdraw` strictly for any mandatory `shortfall = _quantity - idle` while keeping
-       `bridgeFeeCollected` isolated and redeemable only by `DEFAULT_ADMIN_ROLE`. During external lending
-       market illiquidity (`poolLiquidity < staked`), early withdrawals `<= idle` intentionally consume
-       the hot idle buffer while idle replenishment and emergency liquidity rescues are handled
-       asynchronously by `KEEPER_ROLE` (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`setYieldStakeBps(0)`,
-       `withdrawPrincipalToPortfolio`), bounded on L1 by `DelayedTransfers` and `AuctionMode`.
-     `ExchangeMain` requires `DEFAULT_ADMIN_ROLE` on `PortfolioMain` to manage token and parameter updates.
+`nativeDepositsRestricted` is enabled), forwards cross-chain deposit messages through
+`portfolioBridge`, and releases funds upon `Tx.WITHDRAW` messages from Dexalot L1.
+Uses a Keeper-Driven Vault Buffer model when an external `IYieldAdapter` (e.g., BENQI, Aave V3, Aave V4)
+is configured:
+- User deposits remain idle in `PortfolioMain` (zero lending-protocol gas or revert surface on deposit)
+until `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE` rebalances toward `yieldStakeBps`.
+- DESIGN CHOICE (FIFO Idle-First Withdrawal Waterfall): User withdrawals consume idle user reserves
+first (`_quantity <= idle` settles directly from `PortfolioMain` with zero external lending-pool
+calls, zero `try/catch` gas cushions, and zero low-gas or flash-loan timing vectors) and invoke
+`yieldAdapter.onWithdraw` strictly for any mandatory `shortfall = _quantity - idle` while keeping
+`bridgeFeeCollected` isolated and redeemable only by `DEFAULT_ADMIN_ROLE`. During external lending
+market illiquidity (`poolLiquidity < staked`), early withdrawals `<= idle` intentionally consume
+the hot idle buffer while idle replenishment and emergency liquidity rescues are handled
+asynchronously by `KEEPER_ROLE` (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE` (`setYieldStakeBps(0)`,
+`withdrawPrincipalToPortfolio`), bounded on L1 by `DelayedTransfers` and `AuctionMode`.
+`ExchangeMain` requires `DEFAULT_ADMIN_ROLE` on `PortfolioMain` to manage token and parameter updates.
 
 ## Variables
 
@@ -176,7 +176,7 @@ Deposits native gas tokens into the portfolio and bridges them to Dexalot L1 (su
 
 **Dev notes:** \
 If `nativeDepositsRestricted` is true, wraps the incoming native deposit into `wrappedNative`
-         before bridging. Refunds any truncation dust back to `_from`.
+before bridging. Refunds any truncation dust back to `_from`.
 
 ```solidity:no-line-numbers
 function depositNative(address payable _from, enum IPortfolioBridge.BridgeProvider _bridge) external payable
@@ -347,9 +347,9 @@ Sets or updates the YieldAdapter address
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. Before replacing an active adapter, admins should
-     call `setYieldStakeBps(symbol, 0)` for all staked tokens to revoke ERC-20 allowances,
-     harvest accrued interest via `harvestYield`, and withdraw principal via
-     `withdrawPrincipalToPortfolio` (enforced by `hasStakedPrincipal()`).
+call `setYieldStakeBps(symbol, 0)` for all staked tokens to revoke ERC-20 allowances,
+harvest accrued interest via `harvestYield`, and withdraw principal via
+`withdrawPrincipalToPortfolio` (enforced by `hasStakedPrincipal()`).
 
 ```solidity:no-line-numbers
 function setYieldAdapter(address _yieldAdapter) external
@@ -367,8 +367,8 @@ Sets the target yield-staking allocation in basis points for a supported token
 
 **Dev notes:** \
 Grants infinite approval (`type(uint256).max`) to `yieldAdapter` when `_yieldStakeBps > 0`
-     for non-native tokens (used by `yieldAdapter.rebalanceYield`), or revokes approval to `0`
-     when `_yieldStakeBps == 0`.
+for non-native tokens (used by `yieldAdapter.rebalanceYield`), or revokes approval to `0`
+when `_yieldStakeBps == 0`.
 
 ```solidity:no-line-numbers
 function setYieldStakeBps(bytes32 _symbol, uint16 _yieldStakeBps) external
@@ -404,7 +404,7 @@ Receives harvested yield from `yieldAdapter` and credits it to `bridgeFeeCollect
 
 **Dev notes:** \
 Only callable by the configured `yieldAdapter`. Yield can later be withdrawn by admin
-     via `collectBridgeFees`.
+via `collectBridgeFees`.
 
 ```solidity:no-line-numbers
 function creditYieldToBridgeFees(bytes32 _symbol, uint256 _amount) external payable
@@ -423,9 +423,9 @@ Allows `DEFAULT_ADMIN_ROLE` to seed or top up `bridgeFeeCollected[_symbol]` dire
 
 **Dev notes:** \
 Pre-funding a tiny reserve buffer (e.g., $1 of USDC or 0.001 native/WETH) on zero-fee
-     markets or after `collectBridgeFees` guarantees `bridgeFeeCollected[_symbol] >= dust`
-     so users always receive 100% of `_quantity` on terminal lending-pool exits.
-     Topped-up funds remain owned by admin and withdrawable anytime via `collectBridgeFees`.
+markets or after `collectBridgeFees` guarantees `bridgeFeeCollected[_symbol] >= dust`
+so users always receive 100% of `_quantity` on terminal lending-pool exits.
+Topped-up funds remain owned by admin and withdrawable anytime via `collectBridgeFees`.
 
 ```solidity:no-line-numbers
 function fundBridgeFeeBuffer(bytes32 _symbol, uint256 _amount) external payable
@@ -446,7 +446,7 @@ Receive function to receive native tokens
 
 **Dev notes:** \
 If sender is the yieldAdapter or wrappedNative token, do not process as a deposit
-         since it is a withdrawal from the adapter or wrappedNative token
+since it is a withdrawal from the adapter or wrappedNative token
 
 ```solidity:no-line-numbers
 function _handleReceive() internal
@@ -475,14 +475,14 @@ function _addToken(struct IPortfolio.TokenDetails _details, uint256 _fee, uint25
 #### _removeToken
 
 Removes the given token from the portfolio. Native token removal is allowed if only the wrapped
-         version of the token needs to be supported.
+version of the token needs to be supported.
 
 **Dev notes:** \
 Only callable by admin when the portfolio is paused. Verifies zero balance and zero staked
-         principal in `yieldAdapter` (and revokes any outstanding ERC-20 allowance) before removal.
-         Admin should harvest any accrued yield via `yieldAdapter.harvestYield(_symbol)` before
-         removing the token or replacing the adapter.
-         Always removes the token on this contract's local `chainId`.
+principal in `yieldAdapter` (and revokes any outstanding ERC-20 allowance) before removal.
+Admin should harvest any accrued yield via `yieldAdapter.harvestYield(_symbol)` before
+removing the token or replacing the adapter.
+Always removes the token on this contract's local `chainId`.
 
 ```solidity:no-line-numbers
 function _removeToken(bytes32 _symbol, uint32 _chainId) internal virtual
@@ -501,10 +501,10 @@ Sets the bridge provider fee & gasSwapRatio per ALOT for the given token and use
 
 **Dev notes:** \
 Called by PortfolioSub.initialize() as well as setBridgeParam().
-         We can never set a token gasSwapRatio to 0 in the mainnet.
-         Because we want users to deposit more than what's going to be swapped out for them to end up
-         with a portion of their token in their Dexalot L1(subnet) portfolio after the swap, `gasSwapRatio`
-         is updated daily with an offchain app using current market prices (except ALOT which is always 1:1).
+We can never set a token gasSwapRatio to 0 in the mainnet.
+Because we want users to deposit more than what's going to be swapped out for them to end up
+with a portion of their token in their Dexalot L1(subnet) portfolio after the swap, `gasSwapRatio`
+is updated daily with an offchain app using current market prices (except ALOT which is always 1:1).
 
 ```solidity:no-line-numbers
 function _setBridgeParam(bytes32 _symbol, uint256 _fee, uint256 _gasSwapRatio, bool _usedForGasSwap) internal
@@ -527,8 +527,8 @@ Internal helper that validates deposit constraints and bridges the deposit to De
 
 **Dev notes:** \
 Leaves net deposited funds safely idle in `PortfolioMain`; periodic staking toward
-         `yieldStakeBps` is executed asynchronously by `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE`
-         via `yieldAdapter.rebalanceYield(_symbol)`.
+`yieldStakeBps` is executed asynchronously by `KEEPER_ROLE` / `DEFAULT_ADMIN_ROLE`
+via `yieldAdapter.rebalanceYield(_symbol)`.
 
 ```solidity:no-line-numbers
 function _deposit(address _from, bytes32 _symbol, uint256 _quantity, enum IPortfolioBridge.BridgeProvider _bridge, uint8 _fromDecimals, uint8 _toDecimals, uint256 _nativeBridgeFee) private
@@ -552,27 +552,27 @@ Ensures `PortfolioMain` holds sufficient user liquidity for an outgoing withdraw
 
 **Dev notes:** \
 DESIGN CHOICE — Strict FIFO Idle-First Waterfall (No Synchronous Impaired-Pool Pro-Rata):
-     Excludes `bridgeFeeCollected[_symbol]` from idle user liquidity and settles withdrawals strictly
-     from `idle` first, calling `yieldAdapter.onWithdraw` only for mandatory `shortfall = _quantity - idle`:
-     - Idle fast path (`_quantity <= idle`): returns immediately with zero external calls, zero
-       `yieldAdapter` SLOADs, and zero exposure to external lending-pool reverts, spot-liquidity
-       flash-loan manipulation, or permissionless relayer gas-starvation vectors.
-     - Mandatory shortfall path (`_quantity > idle`): calls `yieldAdapter.onWithdraw(tokenAddr, shortfall)`
-       directly with full available gas (no `try/catch` or `reserveGas` heuristics). If relayer gas is
-       under-provisioned or external pool cash is temporarily below `shortfall`, the transaction reverts
-       cleanly so the cross-chain withdrawal message remains unconsumed on the bridge for retry once
-       liquidity is restored.
-     - Operational impairment management: As a 1:1 custody vault (not a floating-NAV share vault),
-       allowing `_quantity <= idle` withdrawals to consume the hot buffer during external pool
-       utilization spikes is an intentional trade-off for deterministic cross-chain liveness and
-       simplicity. Buffer replenishment and shared-pool liquidity rescues are executed asynchronously
-       in dedicated host-chain transactions via `KEEPER_ROLE` (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE`
-       (`setYieldStakeBps(0)`, `pause`, `withdrawPrincipalToPortfolio`), paired with Dexalot L1
-       `DelayedTransfers` thresholds/volume caps and `AuctionMode`.
-     - Rounding-dust reconciliation: reverts with `YieldWithdrawalShortfall` if `shortfall - withdrawn`
-       exceeds `UtilsLibrary.maxRoundingDust(decimals)`. Within tolerance, covers the rounding dust from
-       `bridgeFeeCollected[_symbol]` first (pre-seedable via `fundBridgeFeeBuffer`) so users receive
-       100% payout, deducting only any uncovered remainder from `actualQuantity`.
+Excludes `bridgeFeeCollected[_symbol]` from idle user liquidity and settles withdrawals strictly
+from `idle` first, calling `yieldAdapter.onWithdraw` only for mandatory `shortfall = _quantity - idle`:
+- Idle fast path (`_quantity <= idle`): returns immediately with zero external calls, zero
+`yieldAdapter` SLOADs, and zero exposure to external lending-pool reverts, spot-liquidity
+flash-loan manipulation, or permissionless relayer gas-starvation vectors.
+- Mandatory shortfall path (`_quantity > idle`): calls `yieldAdapter.onWithdraw(tokenAddr, shortfall)`
+directly with full available gas (no `try/catch` or `reserveGas` heuristics). If relayer gas is
+under-provisioned or external pool cash is temporarily below `shortfall`, the transaction reverts
+cleanly so the cross-chain withdrawal message remains unconsumed on the bridge for retry once
+liquidity is restored.
+- Operational impairment management: As a 1:1 custody vault (not a floating-NAV share vault),
+allowing `_quantity <= idle` withdrawals to consume the hot buffer during external pool
+utilization spikes is an intentional trade-off for deterministic cross-chain liveness and
+simplicity. Buffer replenishment and shared-pool liquidity rescues are executed asynchronously
+in dedicated host-chain transactions via `KEEPER_ROLE` (`rebalanceYield`) and `DEFAULT_ADMIN_ROLE`
+(`setYieldStakeBps(0)`, `pause`, `withdrawPrincipalToPortfolio`), paired with Dexalot L1
+`DelayedTransfers` thresholds/volume caps and `AuctionMode`.
+- Rounding-dust reconciliation: reverts with `YieldWithdrawalShortfall` if `shortfall - withdrawn`
+exceeds `UtilsLibrary.maxRoundingDust(decimals)`. Within tolerance, covers the rounding dust from
+`bridgeFeeCollected[_symbol]` first (pre-seedable via `fundBridgeFeeBuffer`) so users receive
+100% payout, deducting only any uncovered remainder from `actualQuantity`.
 
 ```solidity:no-line-numbers
 function _ensureLiquidity(bytes32 _symbol, uint256 _quantity) private returns (uint256 actualQuantity)
@@ -666,26 +666,4 @@ function _emitPortfolioEvent(address _trader, bytes32 _symbol, uint256 _quantity
 | _quantity | uint256 | Amount of token used in the transaction |
 | _feeCharged | uint256 | Fee charged for the transaction |
 | transaction | enum IPortfolio.Tx | Transaction type |
-
-#### _scaleQuantity
-
-Scales a token quantity between `_fromDecimals` and `_toDecimals`
-
-```solidity:no-line-numbers
-function _scaleQuantity(uint256 _quantity, uint8 _fromDecimals, uint8 _toDecimals) private pure returns (uint256)
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _quantity | uint256 | Amount to scale |
-| _fromDecimals | uint8 | Source decimal precision |
-| _toDecimals | uint8 | Target decimal precision |
-
-##### Return values
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| [0] | uint256 | uint256  Scaled token quantity |
 

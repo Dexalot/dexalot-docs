@@ -430,7 +430,7 @@ Internal helper that deletes token state from base portfolio mappings
 
 **Dev notes:** \
 Overridden in `PortfolioMain` to validate zero balances/allowances before deletion,
-     and called by `PortfolioSub.removeToken` after multi-chain bridge inventory checks.
+and called by `PortfolioSub.removeToken` after multi-chain bridge inventory checks.
 
 ```solidity:no-line-numbers
 function _removeToken(bytes32 _symbol, uint32 _srcChainId) internal virtual
@@ -442,23 +442,6 @@ function _removeToken(bytes32 _symbol, uint32 _srcChainId) internal virtual
 | ---- | ---- | ----------- |
 | _symbol | bytes32 | Symbol of the token |
 | _srcChainId | uint32 | Source chain ID associated with the token entry |
-
-#### _checkNonZero
-
-Reverts if `_addr` is `address(0)`
-
-**Dev notes:** \
-Shared helper to avoid repeating `DexalotErrors.ZeroAddress()` across child contracts
-
-```solidity:no-line-numbers
-function _checkNonZero(address _addr) internal pure
-```
-
-##### Arguments
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _addr | address | Address to validate |
 
 #### _handleReceive
 

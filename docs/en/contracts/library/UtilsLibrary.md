@@ -294,6 +294,85 @@ function isOptionSet(bytes1 _options, uint8 _bit) internal pure returns (bool is
 function truncateQuantity(uint256 _quantity, uint8 _fromDecimals, uint8 _toDecimals) internal pure returns (uint256)
 ```
 
+#### scaleQuantity
+
+Scales a token quantity between `_fromDecimals` and `_toDecimals`
+
+```solidity:no-line-numbers
+function scaleQuantity(uint256 _quantity, uint8 _fromDecimals, uint8 _toDecimals) internal pure returns (uint256)
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _quantity | uint256 | Amount to scale |
+| _fromDecimals | uint8 | Source decimal precision |
+| _toDecimals | uint8 | Target decimal precision |
+
+##### Return values
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| [0] | uint256 | uint256 Scaled token quantity |
+
+#### checkNonZero
+
+Reverts with `DexalotErrors.ZeroAddress()` if `_addr` is `address(0)`
+
+```solidity:no-line-numbers
+function checkNonZero(address _addr) internal pure
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _addr | address | Address to validate |
+
+#### checkNonZeroAmount
+
+Reverts with `DexalotErrors.ZeroAmount()` if `_amount` is `0`
+
+```solidity:no-line-numbers
+function checkNonZeroAmount(uint256 _amount) internal pure
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _amount | uint256 | Amount to validate |
+
+#### removeFromAddressArray
+
+Swap-and-pop helper removing the first occurrence of `_item` from `_arr`
+
+```solidity:no-line-numbers
+function removeFromAddressArray(address[] _arr, address _item) internal
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _arr | address[] | Storage array of addresses |
+| _item | address | Address element to remove |
+
+#### bubbleRevert
+
+Re-throws raw revert returndata `_reason` from a failed external `try/catch`
+
+```solidity:no-line-numbers
+function bubbleRevert(bytes _reason) internal pure
+```
+
+##### Arguments
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _reason | bytes | Raw ABI-encoded revert payload |
+
 #### getIdForToken
 
 Returns the symbolId that consists of symbol+chainid

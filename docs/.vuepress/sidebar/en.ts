@@ -32,64 +32,64 @@ export const enSidebarConfig = sidebar({
         {
           text: "OmniVaults",
           icon: "wallet",
-          link: "omnivaults/"
+          link: "omnivaults/",
         },
         {
           text: "Yield Vaults",
           icon: "wallet",
-          link: "yieldvaults/"
+          link: "yieldvaults/",
         },
         {
           text: "Liquid Staking",
           icon: "wallet",
-          link: "lst/"
+          link: "lst/",
         },
         {
           text: "Dexalot L1 Intro",
           icon: "book-open",
-          link: "subnet/"
+          link: "subnet/",
         },
         {
           text: "Dexalot L1 Guide",
           icon: "book-open",
-          link: "guide/"
+          link: "guide/",
         },
         {
           text: "Dexalot x LayerZero",
           icon: "book-open",
-          link: "layerzero/"
+          link: "layerzero/",
         },
         {
           text: "Asset Balance Snapshot",
           icon: "book-open",
-          link: "abs/"
+          link: "abs/",
         },
         {
           text: "Dexalot Discovery",
           icon: "book-open",
-          link: "discovery/"
+          link: "discovery/",
         },
         {
           text: "Dexalot's Sample Bot",
           icon: "book-open",
-          link: "samplebot/"
+          link: "samplebot/",
         },
         {
           text: "Dexalot Trading Cup",
           icon: "book-open",
-          link: "cup/"
+          link: "cup/",
         },
         {
           text: "Litepaper",
           icon: "book-open",
-          link: "litepaper/"
+          link: "litepaper/",
         },
         {
           text: "Token Conversion",
           icon: "book-open",
-          link: "tokenconversion/"
-        }
-      ]
+          link: "tokenconversion/",
+        },
+      ],
     },
 
     {
@@ -102,29 +102,29 @@ export const enSidebarConfig = sidebar({
         {
           text: "Dexalot L1 Intro",
           icon: "play",
-          link: "howtouse/"
+          link: "howtouse/",
         },
         {
           text: "Dexalot L1 Testing",
           icon: "play",
-          link: "howtotest/"
+          link: "howtotest/",
         },
         {
           text: "Run a Dexalot L1 Node",
           icon: "book-open",
-          link: "runanode/"
+          link: "runanode/",
         },
         {
           text: "Metamask Install",
           icon: "play",
-          link: "metamaskuse/"
+          link: "metamaskuse/",
         },
         {
           text: "Pending Transaction Help",
           icon: "play",
-          link: "recovrmmtxn/"
-        }
-      ]
+          link: "recovrmmtxn/",
+        },
+      ],
     },
 
     {
@@ -145,7 +145,7 @@ export const enSidebarConfig = sidebar({
       link: "/en/TradingFeeDiscounts",
     },
 
-  {
+    {
       text: "Smart Contracts",
       icon: "code",
       collapsible: true,
@@ -162,7 +162,7 @@ export const enSidebarConfig = sidebar({
           text: "OmniVaults",
           icon: "file-code",
           prefix: "vaults/",
-          link: "vaults/",
+          link: "/en/contracts/vaults/",
           collapsible: true,
           children: getContractFiles("vaults"),
         },
@@ -170,7 +170,7 @@ export const enSidebarConfig = sidebar({
           text: "Yield Adapters",
           icon: "file-code",
           prefix: "yieldAdapters/",
-          link: "yieldAdapters/",
+          link: "/en/contracts/yieldAdapters/",
           collapsible: true,
           children: getContractFiles("yieldAdapters"),
         },
@@ -178,7 +178,7 @@ export const enSidebarConfig = sidebar({
           text: "Libraries",
           icon: "file-code",
           prefix: "library/",
-          link: "library/",
+          link: "/en/contracts/library/",
           collapsible: true,
           children: getContractFiles("library"),
         },
@@ -186,7 +186,7 @@ export const enSidebarConfig = sidebar({
           text: "Interfaces",
           icon: "file-code",
           prefix: "interfaces/",
-          link: "interfaces/",
+          link: "/en/contracts/interfaces/",
           collapsible: true,
           children: getContractFiles("interfaces"),
         },
@@ -194,7 +194,7 @@ export const enSidebarConfig = sidebar({
           text: "Bridge Apps",
           icon: "file-code",
           prefix: "bridgeApps/",
-          link: "bridgeApps/",
+          link: "/en/contracts/bridgeApps/",
           collapsible: true,
           children: getContractFiles("bridgeApps"),
         },
@@ -215,17 +215,17 @@ export const enSidebarConfig = sidebar({
       children: [
         {
           text: "RestApi",
-          link: "RestApi"
+          link: "RestApi",
         },
         {
           text: "Websocket",
-          link: "Websocket"
+          link: "Websocket",
         },
         {
           text: "SimpleSwap",
-          link: "SimpleSwap"
+          link: "SimpleSwap",
         },
-      ]
+      ],
     },
 
     {
@@ -238,31 +238,31 @@ export const enSidebarConfig = sidebar({
         {
           text: "License",
           icon: "file",
-          link: "License"
+          link: "License",
         },
         {
           text: "Privacy Policy",
           icon: "file",
-          link: "PrivacyPolicy"
+          link: "PrivacyPolicy",
         },
         {
           text: "Terms and Conditions",
           icon: "file",
-          link: "TermsAndConditions"
-        }
+          link: "TermsAndConditions",
+        },
       ],
     },
 
     {
       text: "Contact",
       icon: "envelope",
-      link: "/en/Contact"
+      link: "/en/Contact",
     },
 
     {
       text: "About",
       icon: "circle-info",
-      link: "/en/About"
-    }
+      link: "/en/About",
+    },
   ],
 });

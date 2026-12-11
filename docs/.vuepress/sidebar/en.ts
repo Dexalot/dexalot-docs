@@ -2,16 +2,19 @@ import fs from "node:fs";
 import path from "node:path";
 import { sidebar } from "vuepress-theme-hope";
 
-const getRootContracts = (): string[] => {
-  // Adjust relative path if en.ts is not in src/.vuepress/sidebar/
-const contractsDir = path.resolve(process.cwd(), "docs/en/contracts");
+const contractsBaseDir = path.resolve(process.cwd(), "docs/en/contracts");
+
+const getContractFiles = (subDir = "", exclude: string[] = []): string[] => {
+  const dirPath = subDir ? path.join(contractsBaseDir, subDir) : contractsBaseDir;
+  if (!fs.existsSync(dirPath)) {
+    throw new Error(`Contracts directory not found: ${dirPath}`);
+  }
   return fs
-    .readdirSync(contractsDir)
-    .filter((file) => file.endsWith(".md") && file !== "README.md" && file !== "Errors.md")
+    .readdirSync(dirPath)
+    .filter((file) => file.endsWith(".md") && file !== "README.md" && !exclude.includes(file))
     .map((file) => file.replace(/\.md$/, ""))
     .sort();
 };
-
 export const enSidebarConfig = sidebar({
   "/": [
     {
@@ -137,7 +140,7 @@ export const enSidebarConfig = sidebar({
       link: "/en/TradingFeeDiscounts",
     },
 
-{
+  {
       text: "Smart Contracts",
       icon: "code",
       collapsible: true,
@@ -148,7 +151,7 @@ export const enSidebarConfig = sidebar({
           text: "Main Contracts",
           icon: "file-code",
           collapsible: true,
-          children: getRootContracts(),
+          children: getContractFiles("", ["Errors.md"]),
         },
         {
           text: "OmniVaults",
@@ -156,7 +159,7 @@ export const enSidebarConfig = sidebar({
           prefix: "vaults/",
           link: "vaults/",
           collapsible: true,
-          children: "structure",
+          children: getContractFiles("vaults"),
         },
         {
           text: "Yield Adapters",
@@ -164,7 +167,7 @@ export const enSidebarConfig = sidebar({
           prefix: "yieldAdapters/",
           link: "yieldAdapters/",
           collapsible: true,
-          children: "structure",
+          children: getContractFiles("yieldAdapters"),
         },
         {
           text: "Libraries",
@@ -172,7 +175,7 @@ export const enSidebarConfig = sidebar({
           prefix: "library/",
           link: "library/",
           collapsible: true,
-          children: "structure",
+          children: getContractFiles("library"),
         },
         {
           text: "Interfaces",
@@ -180,7 +183,7 @@ export const enSidebarConfig = sidebar({
           prefix: "interfaces/",
           link: "interfaces/",
           collapsible: true,
-          children: "structure",
+          children: getContractFiles("interfaces"),
         },
         {
           text: "Bridge Apps",
@@ -188,7 +191,7 @@ export const enSidebarConfig = sidebar({
           prefix: "bridgeApps/",
           link: "bridgeApps/",
           collapsible: true,
-          children: "structure",
+          children: getContractFiles("bridgeApps"),
         },
         {
           text: "Error Codes",

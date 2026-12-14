@@ -69,7 +69,7 @@ Dexalot OmniVaults offer a next-generation liquidity vault solution. This innova
 
 Each OmniVault is associated with a specific trading pair.  For example, an ETH/USDC OmniVault will only take deposits for ETH and USDC and make markets in the ETH/USDC order book, while an ALOT/USDC OmniVault will only take deposits for ALOT and USDC and make markets in the ALOT/USDC order book.
 
-OmniVault uses a hub-and-spoke model, where the majority of liquidity resides in the order book on the Dexalot L1 (the “hub”), while smaller allocations are distributed across the target chains (e.g. Avalanche, Arbitrum, Base, BNB Chain, etc.) (the “spokes”) to support Dexalot’s SimpleSwap (Dexalot RFQ).
+OmniVault uses a hub-and-spoke model, where the majority of liquidity resides in the order book on the Dexalot L1 (the “hub”), while smaller allocations are distributed across the target chains (e.g. Avalanche, Arbitrum One, Base, BNB Chain, etc.) (the “spokes”) to support Dexalot’s SimpleSwap (Dexalot RFQ).
 
 ![](/images/omnivaults/image5.webp)
 
@@ -113,7 +113,7 @@ At the same time, users can also provide liquidity into OmniVaults of their choo
 
 ### Create A New OmniVault
 
-**Step 1:**  On the OmniVault main page, click “CREATE VAULT”. Please make sure your wallet is set to any of the following networks:  Avalanche, Arbitrum, Base, or BNB Chain
+**Step 1:**  On the OmniVault main page, click “CREATE VAULT”. Please make sure your wallet is set to any of the following networks:  Ethereum, Arbitrum One, Base, BNB Chain, Monad
 
 ![](/images/omnivaults/image6.webp)
 

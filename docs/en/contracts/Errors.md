@@ -360,8 +360,6 @@ T-OOCC-01: only owner of the order can cancel
 
 T-OOCC-02: only owner of the order can cancel
 
-T-POOA-01: Only PO(PostOnly) Orders allowed for this pair
-
 T-PPAU-01: Pair paused
 
 T-PPAU-02: cancelOrder pair paused

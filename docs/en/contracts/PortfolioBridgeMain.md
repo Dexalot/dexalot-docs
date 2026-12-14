@@ -7,19 +7,19 @@ headerDepth: 4
 **PortfolioBridgeMain**
 
 Bridge aggregator and message relayer for host/mainnet chains using multiple bridge providers
-         (currently ICM and LayerZero). Does not custody user funds; holds native gas tokens to pay
-         3rd-party bridge delivery fees when users are not configured to pay fees directly.
+(currently ICM and LayerZero). Does not custody user funds; holds native gas tokens to pay
+3rd-party bridge delivery fees when users are not configured to pay fees directly.
 
 **Dev notes:** \
 Default bridge provider is ICM within the Avalanche ecosystem and LayerZero for external chains,
-         and cannot be disabled. PortfolioBridgeSub and PortfolioSub are Dexalot L1 contracts, whereas
-         PortfolioBridgeMain can be deployed on any supported EVM chain.
-         Flows:
-         - DEPOSITS: PortfolioMain => PortfolioBridgeMain => BridgeProvider => PortfolioBridgeSub => PortfolioSub
-         - WITHDRAWALS: PortfolioSub => PortfolioBridgeSub => BridgeProvider => PortfolioBridgeMain => PortfolioMain
-         - CROSS-CHAIN SWAPS (CCTRADE): MainnetRFQ(Src) => PortfolioBridgeMain(Src) => BridgeProvider => PortfolioBridgeMain(Dst) => MainnetRFQ(Dst)
-         PortfolioBridgeMain always sends the ERC20 symbol native to its own network and expects the same back
-         (e.g. USDt on Avalanche C-Chain, USDT on Arbitrum).
+and cannot be disabled. PortfolioBridgeSub and PortfolioSub are Dexalot L1 contracts, whereas
+PortfolioBridgeMain can be deployed on any supported EVM chain.
+Flows:
+- DEPOSITS: PortfolioMain => PortfolioBridgeMain => BridgeProvider => PortfolioBridgeSub => PortfolioSub
+- WITHDRAWALS: PortfolioSub => PortfolioBridgeSub => BridgeProvider => PortfolioBridgeMain => PortfolioMain
+- CROSS-CHAIN SWAPS (CCTRADE): MainnetRFQ(Src) => PortfolioBridgeMain(Src) => BridgeProvider => PortfolioBridgeMain(Dst) => MainnetRFQ(Dst)
+PortfolioBridgeMain always sends the ERC20 symbol that is native to its own network and expects the same back
+(e.g. USDt on Avalanche C-Chain, USDT on Arbitrum).
 
 ## Variables
 
@@ -123,7 +123,7 @@ Decodes a packed cross-chain payload into an `IPortfolio.XFER` struct and option
 
 **Dev notes:** \
 Reverts if message type is not `XChainMsgType.XFER`. Appends the 20-byte `rfqAddress` when
-         `xfer.transaction == IPortfolio.Tx.CCTRADE`.
+`xfer.transaction == IPortfolio.Tx.CCTRADE`.
 
 ```solidity:no-line-numbers
 function unpackXFerMessage(bytes _payload) public pure returns (struct IPortfolio.XFER xfer, address rfqAddress)
@@ -150,7 +150,7 @@ Initializes the upgradeable PortfolioBridgeMain contract.
 
 **Dev notes:** \
 Grants DEFAULT_ADMIN_ROLE to `_owner` and BRIDGE_PROVIDER_ROLE to `_defaultBridgeProviderAddress`,
-         and registers `_defaultBridgeProvider` as the default enabled bridge.
+and registers `_defaultBridgeProvider` as the default enabled bridge.
 
 ```solidity:no-line-numbers
 function initialize(enum IPortfolioBridge.BridgeProvider _defaultBridgeProvider, address _defaultBridgeProviderAddress, address _owner) external
@@ -192,7 +192,7 @@ Enables or disables a bridge provider implementation.
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. The default bridge cannot be disabled and can only be
-         updated to a new non-zero implementation address while the contract is paused.
+updated to a new non-zero implementation address while the contract is paused.
 
 ```solidity:no-line-numbers
 function enableBridgeProvider(enum IPortfolioBridge.BridgeProvider _bridge, address _bridgeProvider) external
@@ -241,7 +241,7 @@ function isBridgeProviderEnabled(enum IPortfolioBridge.BridgeProvider _bridge) e
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bool | bool     True if the bridge has a non-zero implementation address, false otherwise. |
+| [0] | bool | bool True if the bridge has a non-zero implementation address, false otherwise. |
 
 #### getDefaultBridgeProvider
 
@@ -263,7 +263,7 @@ Updates the default bridge provider.
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. The new `_bridge` must already be enabled and differ
-         from the current `defaultBridgeProvider`.
+from the current `defaultBridgeProvider`.
 
 ```solidity:no-line-numbers
 function setDefaultBridgeProvider(enum IPortfolioBridge.BridgeProvider _bridge) external
@@ -295,7 +295,7 @@ Configures the destination token or remote RFQ address mapping for cross-chain s
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. Maps `(symbol, dstChainId) => splMintAddress` for Solana
-         or `(srcRfqAddress, dstChainId) => dstRfqAddress` for non-CREATE3 EVM RFQ deployments.
+or `(srcRfqAddress, dstChainId) => dstRfqAddress` for non-CREATE3 EVM RFQ deployments.
 
 ```solidity:no-line-numbers
 function enableXChainSwapDestination(bytes32 _symbol, uint32 _chainListOrgChainId, bytes32 _tokenAddress) external
@@ -333,7 +333,7 @@ Sets the trusted remote contract address and fee-payer setting for a bridge and 
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. Updates `userPaysFee`, `supportedChains` bitmap, and forwards
-         the remote configuration to the underlying `IBridgeProvider`.
+the remote configuration to the underlying `IBridgeProvider`.
 
 ```solidity:no-line-numbers
 function setTrustedRemoteAddress(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _chainListOrgChainId, bytes32 _dstChainIdBridgeAssigned, bytes32 _remoteAddress, bool _userPaysFee) external virtual
@@ -391,7 +391,7 @@ Sets the linked Portfolio contract and grants it BRIDGE_USER_ROLE.
 
 **Dev notes:** \
 Only callable by DEFAULT_ADMIN_ROLE. Revokes BRIDGE_USER_ROLE from any previously set portfolio
-         and invokes `_addNativeToken()`.
+and invokes `_addNativeToken()`.
 
 ```solidity:no-line-numbers
 function setPortfolio(address _portfolio) external
@@ -435,7 +435,7 @@ function getPortfolio() external view returns (contract IPortfolio)
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | contract IPortfolio | IPortfolio  Linked Portfolio interface instance. |
+| [0] | contract IPortfolio | IPortfolio Linked Portfolio interface instance. |
 
 #### getTokenList
 
@@ -449,7 +449,7 @@ function getTokenList() external view virtual returns (bytes32[])
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| [0] | bytes32[] | bytes32[]  Array of token symbols. |
+| [0] | bytes32[] | bytes32[] Array of token symbols. |
 
 #### getBridgeFee
 
@@ -457,7 +457,7 @@ Returns the bridge fee charged by `_bridge` for sending a message to `_dstChainL
 
 **Dev notes:** \
 Fee is denominated in the current chain's native gas token. Unused parameters are kept for
-         interface compatibility with `PortfolioBridgeSub.getBridgeFee`.
+interface compatibility with `PortfolioBridgeSub.getBridgeFee`.
 
 ```solidity:no-line-numbers
 function getBridgeFee(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _dstChainListOrgChainId, bytes32, uint256, address, bytes1) external view virtual returns (uint256 bridgeFee)
@@ -529,8 +529,8 @@ Processes an inbound cross-chain message delivered by an authorized bridge provi
 
 **Dev notes:** \
 Only callable by BRIDGE_PROVIDER_ROLE. Deliberately not gated by `whenNotPaused` so in-flight
-         messages can settle while paused. Routes CCTRADE to `IMainnetRFQ` and DEPOSIT/WITHDRAW to `IPortfolio`,
-         then attempts a best-effort native gas airdrop if requested.
+messages can settle while paused. Routes CCTRADE to `IMainnetRFQ` and DEPOSIT/WITHDRAW to `IPortfolio`,
+then attempts a best-effort native gas airdrop if requested.
 
 ```solidity:no-line-numbers
 function processPayload(enum IPortfolioBridge.BridgeProvider _bridge, uint32 _srcChainListOrgChainId, bytes _payload) external virtual
@@ -592,10 +592,9 @@ Assigns an outbound nonce, packs the payload, settles bridge fees, and invokes `
 
 **Dev notes:** \
 Refunds overpaid `msg.value` to `_userFeePayer` (except LayerZero, which handles refunds internally)
-         or refunds all `msg.value` when `userPaysFee` is false and pays from contract balance.
-         When sending from L1 to mainnet, the native fee is taken from the user in PortfolioSub and then
-         the fee is paid by PortfolioBridgeSub in ALOT terms
-         using _userFeePayer == address(0) for L1->Mainnet flow specifically
+or refunds all `msg.value` when `userPaysFee` is false and pays from contract balance.
+When sending from L1 to mainnet, the native fee is taken from the user in PortfolioSub and then
+the fee is paid by PortfolioBridgeSub in ALOT terms using `_userFeePayer == address(0)` for L1->Mainnet flow specifically.
 
 ```solidity:no-line-numbers
 function _sendXChainMessage(uint32 _dstChainListOrgChainId, enum IPortfolioBridge.BridgeProvider _bridge, struct IPortfolio.XFER _xfer, address _userFeePayer) internal virtual
@@ -640,11 +639,11 @@ Sends a best-effort, gas-capped native token airdrop to the recipient if `Option
 **Dev notes:** \
 Uses a 20,000 gas stipend and emits `GasAirdropFailed` instead of reverting if the transfer fails.
 
-         DESIGN CHOICE (Best-Effort Gas Airdrop):
-         - Native gas airdrops are strictly best-effort and intentionally skipped (emitting `GasAirdropFailed`)
-           when `gasleft() < 60_000` or if the recipient call reverts/runs out of gas under the 20,000 stipend.
-         - Prevents a tight relayer gas budget, gas-griefing fallback, or reverting smart-contract receiver
-           from rolling back an already-settled cross-chain withdrawal or `CCTRADE`.
+DESIGN CHOICE (Best-Effort Gas Airdrop):
+- Native gas airdrops are strictly best-effort and intentionally skipped (emitting `GasAirdropFailed`)
+when `gasleft() < 60_000` or if the recipient call reverts/runs out of gas under the 20,000 stipend.
+- Prevents a tight relayer gas budget, gas-griefing fallback, or reverting smart-contract receiver
+from rolling back an already-settled cross-chain withdrawal or `CCTRADE`.
 
 ```solidity:no-line-numbers
 function _processGasAirdrop(bytes1 options, bytes32 trader) internal
@@ -676,11 +675,11 @@ Encodes an `IPortfolio.XFER` struct into a packed cross-chain byte payload.
 
 **Dev notes:** \
 Routes to `_packXferMessageSolana` if `_dstChainId == SOL_CHAIN_ID`. Otherwise packs:
-         slot0: customdata (18B) | timestamp (4B) | nonce (8B) | transaction (1B) | XChainMsgType.XFER (1B)
-         slot1: trader (32B)
-         slot2: symbol (32B)
-         slot3: quantity (32B)
-         slot4: rfqAddress (20B, appended only when transaction == CCTRADE)
+- slot0: customdata (18B) | timestamp (4B) | nonce (8B) | transaction (1B) | XChainMsgType.XFER (1B)
+- slot1: trader (32B)
+- slot2: symbol (32B)
+- slot3: quantity (32B)
+- slot4: rfqAddress (20B, appended only when transaction == CCTRADE)
 
 ```solidity:no-line-numbers
 function _packXferMessage(struct IPortfolio.XFER _xfer, uint32 _dstChainId) private view returns (bytes message)
@@ -705,10 +704,10 @@ Encodes an `IPortfolio.XFER` struct into the compact Solana cross-chain payload 
 
 **Dev notes:** \
 Packs:
-         slot0: customdata (18B) | timestamp (4B) | nonce (8B) | transaction (1B) | XChainMsgType.XFER_SOLANA (1B)
-         slot1: trader (32B)
-         slot2: SPL token mint address (32B)
-         slot3: quantity (8B, truncated to uint64)
+- slot0: customdata (18B) | timestamp (4B) | nonce (8B) | transaction (1B) | XChainMsgType.XFER_SOLANA (1B)
+- slot1: trader (32B)
+- slot2: SPL token mint address (32B)
+- slot3: quantity (8B, truncated to uint64)
 
 ```solidity:no-line-numbers
 function _packXferMessageSolana(struct IPortfolio.XFER _xfer) private view returns (bytes message)

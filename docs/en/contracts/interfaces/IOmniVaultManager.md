@@ -164,6 +164,10 @@ event BatchUpdate(uint256 batchId, enum IOmniVaultManager.BatchStatus status)
 event DepositFee(bytes32 requestId, uint16 tokenId, uint256 feeUsd)
 ```
 
+## Errors
+
+### OmniVaultError
+
 ## Methods
 
 ### External

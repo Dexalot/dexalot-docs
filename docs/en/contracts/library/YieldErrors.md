@@ -8,3 +8,14 @@ headerDepth: 4
 
 Human-readable custom errors shared across BaseYieldAdapter, BenqiAdapter, and AaveAdapter.
 
+## Errors
+
+### InvalidMarketConfiguration
+### TokenNotSupported
+### MintFailed
+### RedeemFailed
+### NoYieldAvailable
+### InsufficientPrincipal
+### InvalidMsgValue
+### AdapterNotActive
+

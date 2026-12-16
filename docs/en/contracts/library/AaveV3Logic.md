@@ -100,13 +100,15 @@ function getTotalUnderlying(address _aToken, address _account) internal view ret
 
 #### getAvailableLiquidity
 
-Returns the unborrowed liquid cash currently held by the Aave V3 `aToken` reserve
+Returns the unborrowed liquid cash currently available in the Aave V3 reserve
 
 **Dev notes:** \
-Returns 0 if the pool/aToken is unconfigured or if the reserve is paused on Aave V3
+Returns 0 if the reserve is unconfigured or paused on Aave V3. Uses the pool's virtual balance
+because Aave reverts when more than that is withdrawn. The `aToken`'s own token balance can be higher,
+as it includes tokens sent to it directly.
 
 ```solidity:no-line-numbers
-function getAvailableLiquidity(address _pool, address _underlyingAsset, address _aToken) internal view returns (uint256)
+function getAvailableLiquidity(address _pool, address _underlyingAsset) internal view returns (uint256)
 ```
 
 ##### Arguments
@@ -115,7 +117,6 @@ function getAvailableLiquidity(address _pool, address _underlyingAsset, address 
 | ---- | ---- | ----------- |
 | _pool | address | Aave V3 Pool address |
 | _underlyingAsset | address | ERC-20 underlying asset address |
-| _aToken | address | Aave V3 `aToken` contract address |
 
 ##### Return values
 
@@ -128,7 +129,7 @@ function getAvailableLiquidity(address _pool, address _underlyingAsset, address 
 Supplies pre-approved `_amount` of ERC-20 `_supplyAsset` to Aave V3 `_pool` on behalf of `address(this)`
 
 **Dev notes:** \
-Measures actual `aToken` balance increase (`postAToken - preAToken`) so caller can reconcile
+Measures actual `aToken` balance increase (`postAToken - preAToken`) so caller can bound
 any `rayDiv` scaled-balance mint truncation via `_recordPrincipalSupplied`.
 
 ```solidity:no-line-numbers

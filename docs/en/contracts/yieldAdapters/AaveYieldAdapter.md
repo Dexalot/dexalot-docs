@@ -467,7 +467,7 @@ Routes a supply of `_amount` of `_token` to its configured Aave V3 or Aave V4 ma
 
 **Dev notes:** \
 Prepares the ERC-20 supply asset (auto-wrapping native AVAX on `AvalancheYieldAdapter`), sets exact
-allowance via `_forceApprove`, supplies through `AaveV3Logic` or `AaveV4Logic`, and reconciles any
+allowance via `_forceApprove`, supplies through `AaveV3Logic` or `AaveV4Logic`, and bounds any
 sub-dust mint truncation via `_recordPrincipalSupplied`.
 
 ```solidity:no-line-numbers

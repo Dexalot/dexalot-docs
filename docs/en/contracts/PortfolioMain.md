@@ -346,8 +346,8 @@ function setWrappedNative(bytes32 _wrappedNative) external
 Sets or updates the YieldAdapter address
 
 **Dev notes:** \
-Only callable by DEFAULT_ADMIN_ROLE. Before replacing an active adapter, admins should
-call `setYieldStakeBps(symbol, 0)` for all staked tokens to revoke ERC-20 allowances,
+Only callable by DEFAULT_ADMIN_ROLE. Revokes the old adapter's ERC-20 allowances. Before
+replacing an active adapter, admins should call `setYieldStakeBps(symbol, 0)` for all staked tokens,
 harvest accrued interest via `harvestYield`, and withdraw principal via
 `withdrawPrincipalToPortfolio` (enforced by `hasStakedPrincipal()`).
 

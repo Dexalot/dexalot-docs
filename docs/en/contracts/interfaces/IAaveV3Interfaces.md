@@ -89,6 +89,12 @@ function getReserveData(address asset) external view returns (struct IAaveV3Pool
 function getConfiguration(address asset) external view returns (struct IAaveV3Pool.ReserveConfigurationMap)
 ```
 
+#### getVirtualUnderlyingBalance
+
+```solidity:no-line-numbers
+function getVirtualUnderlyingBalance(address asset) external view returns (uint128)
+```
+
 # IAaveRewardsController
 
 **IAaveRewardsController**

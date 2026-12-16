@@ -449,7 +449,7 @@ function rebalanceYield(bytes32 _symbol) external
 
 #### harvestYield
 
-Harvests accrued yield above `principalStaked` (retaining a 1-wei rounding cushion and
+Harvests accrued yield above `principalStaked` (retaining a 2-wei rounding cushion and
 capped by `getAvailableLiquidity`) and credits it to `PortfolioMain.bridgeFeeCollected`
 
 **Dev notes:** \
@@ -457,17 +457,17 @@ No `l1Decimals` truncation is needed because harvested yield stays on the host c
 and is later withdrawn by admin via `collectBridgeFees`.
 Increments `totalYieldWithdrawn[tokenAddr]` with cumulative harvested interest.
 
-DESIGN CHOICE (Protocol-Owned Yield & 1-Wei Cushion):
+DESIGN CHOICE (Protocol-Owned Yield & 2-Wei Cushion):
 - Accrued lending interest is protocol-owned revenue credited to `bridgeFeeCollected` rather
 than distributed to depositors, keeping L1 user balances 1:1 backed by `userIdle + principalStaked`
 without cross-chain rebase/index accounting.
-- Intentionally retains a 1-wei cushion above `principalStaked` (and enforces a post-withdraw
+- Intentionally retains a 2-wei cushion above `principalStaked` (and enforces a post-withdraw
 `getTotalUnderlying >= principal` check) so rebasing/rayMul/share-burn rounding never dips
 into user principal.
 
 OPERATIONAL & KEEPER RUNBOOK:
 - Off-chain keepers should simulate `harvestYield` via `eth_call` before broadcasting; it reverts
-with `NoYieldAvailable` when `totalUnderlying <= principalStaked + 1`, when market liquidity is `0`,
+with `NoYieldAvailable` when `totalUnderlying <= principalStaked + 2`, when market liquidity is `0`,
 or when protocol share-burn ceil rounding would reduce remaining underlying below `principalStaked`.
 - Adapter Detachment / Token Delisting Order: ALWAYS execute `harvestYield(_symbol)` while this
 adapter is still active on `PortfolioMain` (`yieldAdapter() == address(this)`), the symbol is still
@@ -660,10 +660,9 @@ Reconciles `principalStaked[_token]` after a redemption returns `_withdrawn`
 
 **Dev notes:** \
 Resets `principalStaked[_token]` to 0 if the entire tracked principal was redeemed or if the
-underlying lending position is empty (`remainingUnderlying == 0`). Clamps protocol scaled-balance
-or share rounding drift within `_maxRoundingDust(_token)` down to `remainingUnderlying` so
-partial withdrawals never leave `principalStaked` above actual underlying due to sub-cent dust,
-while leaving any larger discrepancy unmasked for admin inspection / `reconcilePrincipal`.
+underlying lending position is empty (`remainingUnderlying == 0`). Protocol rounding is not written
+off, as later yield covers it: writing it off on every rebalance adds up to more than
+`_maxRoundingDust(_token)`, after which the last user cannot withdraw.
 
 ```solidity:no-line-numbers
 function _recordPrincipalWithdrawn(address _token, uint256 _withdrawn, uint256 _currentPrincipal) internal
@@ -679,8 +678,8 @@ function _recordPrincipalWithdrawn(address _token, uint256 _withdrawn, uint256 _
 
 #### _recordPrincipalSupplied
 
-Statelessly verifies a protocol supply crediting `_credited` underlying units, reconciles
-sub-dust mint truncation on `principalStaked[_token]`, and emits `Supplied`
+Statelessly verifies a protocol supply crediting `_credited` underlying units and emits `Supplied`.
+Sub-dust mint truncation stays in `principalStaked[_token]`, see `_recordPrincipalWithdrawn`
 
 **Dev notes:** \
 Only reachable from `rebalanceYield` (`onlyAdminOrKeeper`), so external users can never

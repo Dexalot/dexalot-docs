@@ -415,7 +415,8 @@ Redeems up to `_amount` of `_token` from a BENQI `qiToken` / `qiAVAX` market and
 **Dev notes:** \
 Clamps redemption to `balanceOfUnderlying(address(this))`, verifies `redeemUnderlying` returns `0`
 (reverting with `RedeemFailed(status)` otherwise), measures actual balance delta received, and transfers
-native AVAX or ERC-20 proceeds to `_recipient`.
+native AVAX or ERC-20 proceeds to `_recipient`. Amounts worth less than one `qiToken` unit are raised to
+one unit, because BENQI reverts when the redemption rounds down to zero `qiToken`.
 
 ```solidity:no-line-numbers
 function _withdrawBenqi(address _token, address _qiTokenAddr, uint256 _amount, address _recipient) internal returns (uint256 withdrawn)

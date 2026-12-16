@@ -44,7 +44,7 @@ Minimal canonical Aave V4 ISpoke interface for supply, withdrawal, reserve looku
 
 **Dev notes:** \
 Matches canonical Aave V4 `ISpoke.Reserve` ABI layout (`ReserveFlags` is `uint8` bitmask:
-bit 0 = paused, bit 1 = frozen, bit 2 = borrowable, bit 3 = liquidatable, bit 4 = receiveSharesEnabled)
+bit 0 = paused, bit 1 = frozen, bit 2 = borrowable, bit 3 = receiveSharesEnabled)
 
 ```solidity
 struct Reserve {
@@ -52,9 +52,9 @@ struct Reserve {
   contract IAaveV4Hub hub;
   uint16 assetId;
   uint8 decimals;
-  uint24 dynamicConfigKey;
   uint24 collateralRisk;
   uint8 flags;
+  uint32 dynamicConfigKey;
 }
 ```
 
